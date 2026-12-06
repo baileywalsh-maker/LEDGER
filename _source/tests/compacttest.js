@@ -34,6 +34,8 @@ const seed = fs.readFileSync(path.join(__dirname, 'seed.js'),'utf8');
   r.movesHidden = !(await vis('.cmp-moves'));
   await pg.click('#s-cmp .cmp-head'); await pg.waitForTimeout(300); r.movesOpen = await vis('.cmp-moves');
   
+  // early in a month there may be fewer than 8 rows: look at the busiest month instead
+  await pg.evaluate(()=>{ if(txnsInMonth(spendMonth).length <= 8){ const c={}; txns.forEach(t=>{const k=t.date.slice(0,7); c[k]=(c[k]||0)+1;}); spendMonth=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]; render(); } }); await pg.waitForTimeout(400);
   r.txRows = await pg.evaluate(()=>document.querySelectorAll('#txn-list .lrow:not(#txn-more)').length);
   r.moreBtn = await pg.evaluate(()=>document.getElementById('txn-more')?.textContent);
   await pg.evaluate(()=>document.getElementById('txn-more').click()); await pg.waitForTimeout(500);

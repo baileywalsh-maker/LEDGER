@@ -13,6 +13,8 @@ const load = (k, fb)=>{ try{ const v = localStorage.getItem(k); return v ? JSON.
    is refused, the oldest undo steps are dropped one at a time to make room,
    and only if that is not enough do you see the warning. */
 const save = (k, v)=>{
+  // v73: anything worked out from the data (refund pairing) is redone after a save.
+  try{ window.__ledgerRev = (window.__ledgerRev||0) + 1; }catch(e){}
   // v66: stamping and the sync timer live here, the one place every save
   // passes through. Both are no-ops while sync is off. Guarded: save()
   // also runs while the app is loading, before the sync section below

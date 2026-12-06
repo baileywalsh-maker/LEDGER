@@ -103,7 +103,7 @@ const CI_VIEWS = {
       const list = usable.length ? usable : accts;
       const sel = list.some(a=>a.id===settings.ciAcct) ? settings.ciAcct : list[0].id;
       const range = importRangeLine(sel);
-      return '<h1 id="ci-title">Import this week</h1>'+
+      return '<h1 id="ci-title">Import since last Sunday</h1>'+
         '<p class="ci-lede">In Wise, download a CSV statement. <b>'+esc(String(range.text).replace(/[.\s]+$/,''))+'</b>.</p>'+
         '<div class="ci-card"><div class="ci-row"><label for="ci-acct">Account</label></div>'+
         '<select id="ci-acct" style="margin:10px 0 0;">'+list.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===sel?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select></div>'+
@@ -348,16 +348,14 @@ const CI_VIEWS = {
   },
   done: {
     html(){
+      if(!ciMeta.win) ciMeta.win = ciWindow();
       if(!ciMeta.finished) ciFinish();
-      const ws = weekStart(new Date());
-      const ps = new Date(ws.getTime() - 7*86400000), pe = new Date(ws.getTime() - 86400000);
-      const inWeek = txns.filter(t=>{ const d = parseYMD(t.date); return d >= ps && d < ws; });
-      const wkT = periodTotals(ps, pe);
+      // v73: everything since your last check-in, Sunday to Sunday, each row once
+      const W = ciMeta.win;
+      const wkT = W.totals;
       const out = wkT.out, inn = wkT.inn;
       const kept = inn - out;
-      const range = ps.getMonth() === pe.getMonth()
-        ? ps.getDate()+'–'+pe.getDate()+' '+pe.toLocaleDateString('en-GB',{month:'long'})
-        : fmtDay(ymd(ps))+' – '+fmtDay(ymd(pe));
+      const range = ciRangeLabel(W.start, W.end);
       const streak = Number(settings.weekStreak)||0;
       const nwNow = netWorthAt(todayYMD()), nwThen = netWorthAt(ymd(new Date(Date.now() - 7*86400000)));
       const nwD = nwNow - nwThen;
@@ -373,7 +371,8 @@ const CI_VIEWS = {
       const unc = uncatList().length; if(unc && !ciSkipped().includes('tag')) later.push(unc+' still need a category');
       const row = (a,b)=>'<div><span>'+a+'</span><span>'+b+'</span></div>';
       return '<div class="ci-hero" style="padding-top:18px;"><div class="ic gold">'+ICON_BOOK+'</div><h1 id="ci-title">Week closed</h1>'+
-        '<p>'+esc(range)+(streak > 1 ? ' · '+streak+' weeks in a row' : '')+'</p></div>'+
+        '<p>'+esc(range)+(streak > 1 ? ' · '+streak+' weeks in a row' : '')+'</p>'+
+        '<p class="ci-cover">'+W.list.length+' transaction'+(W.list.length===1?'':'s')+(W.late ? ' · '+W.late+' caught from last Sunday' : '')+(wkT.backLinked > 0.005 ? ' · '+money0(wkT.backLinked)+' paid back' : '')+'</p></div>'+
         '<div class="ci-sum"><div><small>Spent</small><b style="color:var(--out);">'+money0(out)+'</b></div>'+
         '<div><small>Came in</small><b style="color:var(--in);">'+money0(inn)+'</b></div>'+
         '<div><small>Kept</small><b>'+(kept >= 0 ? '+' : '−')+money0(Math.abs(kept))+'</b></div></div>'+
@@ -394,6 +393,10 @@ const CI_VIEWS = {
 // Reaching the end closes the week: the streak, the chip and the sound.
 function ciFinish(){
   ciMeta.finished = true;
+  // v73: freeze what this check-in covered, then mark it all as counted, so
+  // the next one starts exactly where this one stopped (Sunday to Sunday).
+  if(!ciMeta.win) ciMeta.win = ciWindow();
+  ciRecordClose();
   const real = ciSteps();
   const allDone = real.every(t=>t.done);
   if(allDone){

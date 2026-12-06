@@ -66,6 +66,33 @@ function parseAmount(s){
   return neg ? -n : n;
 }
 const txnHash = t => [t.date, t.amount.toFixed(2), String(t.desc||'').toLowerCase().replace(/\s+/g,'').slice(0,24), t.acct].join('|');
+// v73: the bank's own id for a row, when the statement gives one (Wise does).
+// Two rows with the same id are the same payment, however the description was
+// written; two with different ids are two payments, even if everything else
+// matches (two identical coffees on one day).
+const bankId = t => { const m = String(t && t.note || '').match(/TransferWise ID:\s*([A-Za-z0-9_-]+)/); return m ? m[1] : ''; };
+// Duplicate check for a whole file. With an id: seen before or not. Without
+// one: counted, so a file with two identical rows adds two, never one, and a
+// re-import of that file adds none.
+function makeDupeCheck(){
+  const ids = new Set(), noIdCount = {}, allCount = {}, fileCount = {};
+  for(const t of txns){
+    const id = bankId(t), h = txnHash(t);
+    allCount[h] = (allCount[h]||0) + 1;
+    if(id) ids.add(id); else noIdCount[h] = (noIdCount[h]||0) + 1;
+  }
+  return rec => {
+    const id = bankId(rec), h = txnHash(rec);
+    if(id){
+      if(ids.has(id)) return true;
+      // An older copy saved before ids were kept: match it once, by its details.
+      if(noIdCount[h] > 0){ noIdCount[h]--; ids.add(id); return true; }
+      ids.add(id); return false;
+    }
+    fileCount[h] = (fileCount[h]||0) + 1;
+    return fileCount[h] <= (allCount[h]||0);
+  };
+}
 
 let impRows = null, impCols = [];
 
@@ -675,7 +702,7 @@ function buildImportRows(){
   const ai = impCols.indexOf('amount'), ii = impCols.indexOf('in'), oi = impCols.indexOf('out');
   const headerRow = document.getElementById('imp-header').value === 'yes' ? impRows[0] : null;
   const out = [], problems = [];
-  const existing = new Set(txns.map(txnHash));
+  const isDupe = makeDupeCheck();
   let dupes = 0;
 
   // A foreign currency with no usable rate must stop the import, not import raw
@@ -773,9 +800,7 @@ function buildImportRows(){
       rec.srcAmount = Math.round(srcAmt * 100) / 100;
       rec.fxRate    = rowRate;
     }
-    const h = txnHash(rec);
-    if(existing.has(h)){ dupes++; continue; }
-    existing.add(h);
+    if(isDupe(rec)){ dupes++; continue; }
     out.push(rec);
   }
   // Any currency the file uses that we could not price stops the import, the

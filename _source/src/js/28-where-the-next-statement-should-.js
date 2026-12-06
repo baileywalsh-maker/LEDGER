@@ -25,13 +25,12 @@ function lastStatementDate(acctId){
   }
   return best;
 }
-// The day after, because the last day imported is already covered. Banks are
-// inclusive on both ends of a range, so starting on the same day just makes
-// duplicates for the de-duper to catch.
+// v73: the SAME day as the last file, not the day after. A file downloaded on
+// Sunday morning stops at Sunday morning: starting on Monday lost everything
+// bought later that Sunday. Overlap is safe: the importer skips anything
+// already in (by the bank's own transaction id where there is one).
 function nextImportFrom(acctId){
-  const last = lastStatementDate(acctId);
-  if(!last) return null;
-  return ymd(new Date(parseYMD(last).getTime() + 86400000));
+  return lastStatementDate(acctId) || null;
 }
 function daysSince(ds){
   if(!ds) return null;
@@ -46,12 +45,10 @@ function importRangeLine(acctId){
     return { from:null, text:'Nothing imported yet, so download as far back as your bank will give you.' };
   }
   const gap = daysSince(from);
-  const tail = gap === null ? ''
-    : gap < 0  ? ''
-    : gap === 0 ? ' — that is today.'
-    : gap > 45  ? ' — that is ' + gap + ' days, so expect a big file.'
-    : ' — ' + gap + ' day' + (gap===1?'':'s') + ' to catch up on.';
-  return { from: from, text: 'Start from ' + fmtDay(from) + tail };
+  const tail = gap === null || gap < 0 ? ''
+    : gap > 45  ? ', ' + gap + ' days, so expect a big file'
+    : '';
+  return { from: from, text: 'Download from ' + fmtDay(from) + ' to today' + tail + '. Overlap is fine: anything already in is skipped.' };
 }
 
 // ============================================================
@@ -70,6 +67,9 @@ function weekTasks(){
      done: doneThisWeek('lastImport')},
     {key:'tag', label:'Sort the new shops', action:'Sort', hint:'Give anything new a category.',
      done: !txns.some(needsAttention)},
+    // v73: money in that pays you back for something
+    {key:'back', label:'Link any money back', action:'Link', hint:'A friend paying their share, or part of a refund.',
+     done: (()=>{ try{ return ciBackList().length === 0; }catch(e){ return true; } })()},
     {key:'lastAssetVal', label:'Check everything you own', action:'Check',
      hint: invAny() ? 'Go through each holding: how many, and what it is worth.' : manualAssets().length ? 'One reading each keeps real growth separate from money you added.' : 'Nothing tracked yet — nothing to do here.',
      na: manualAssets().length === 0 && !invAny(), done: doneThisWeek('lastAssetVal')},
@@ -150,15 +150,13 @@ function renderWeekSheet(){
     remaining === 0 ? 'All done — close for this week' : 'Done for this week';
 
   // a short recap of the week just gone
-  const ws = weekStart(new Date());
-  const prevStart = new Date(ws.getTime() - 7*86400000);
-  const inWeek = txns.filter(t=>{ const d = parseYMD(t.date); return d >= prevStart && d < ws; });
-  // v63: the same sum as every month figure (refunds paired, transfers out)
-  const wkT = periodTotals(prevStart, new Date(ws.getTime() - 86400000));
+  // v73: since the last check-in, Sunday to Sunday (the same sum as every figure)
+  const W = ciWindow();
+  const inWeek = W.list, wkT = W.totals;
   const out = wkT.out, inn = wkT.inn;
   document.getElementById('week-recap').innerHTML = (inWeek.length === 0
-    ? '<div class="note" style="margin-top:12px;">Nothing recorded for last week yet — that is what the import is for.</div>'
-    : '<div class="rule">Last week</div><div class="card">'+
+    ? '<div class="note" style="margin-top:12px;">Nothing new since your last check-in yet — that is what the import is for.</div>'
+    : '<div class="rule">'+esc(ciRangeLabel(W.start, W.end))+'</div><div class="card">'+
       '<div class="lrow"><div class="d1">Spent</div><div class="amtcol out">'+moneyPair(out)+'</div></div>'+
       '<div class="lrow"><div class="d1">Received</div><div class="amtcol in">'+moneyPair(inn)+'</div></div>'+
       '<div class="lrow"><div class="d1">Net</div><div class="amtcol '+(inn-out>=0?'in':'out')+'">'+moneyPair(inn-out)+'</div></div></div>')

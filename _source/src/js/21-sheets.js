@@ -130,7 +130,7 @@ function noteCat(id){
   const m = memo('noteCat', ()=>{ const o = Object.create(null); for(const c of cats) o[c.id] = noteCatSlow(c); return o; });
   return !!m[id];
 }
-function needsMemo(t){ return !!t && t.dir !== 'transfer' && noteCat(t.cat) && !String(t.memo||'').trim(); }
+function needsMemo(t){ return !!t && t.dir !== 'transfer' && !t.backFor && noteCat(t.cat) && !String(t.memo||'').trim(); }
 function updateMemoLabel(){
   const lab = document.getElementById('t-memo-lab'); if(!lab) return;
   const cat = txnDir === 'transfer' ? null : document.getElementById('t-cat').value;
@@ -172,8 +172,10 @@ function openTxn(id){
     document.getElementById('t-memo').value = t.memo || '';
     renderTxnNote(t);
     updateMemoLabel();
+    try{ renderTxnBack(t); }catch(e){}
   } else {
     renderTxnNote(null);
+    try{ renderTxnBack(null); }catch(e){}
     document.getElementById('t-memo').value = '';
     setDir('out');
     document.getElementById('t-amount').value = '';
@@ -283,7 +285,7 @@ function offerRule(desc, cat){
 }
 document.getElementById('t-delete').onclick = ()=>{
   if(!editingTxn) return;
-  txns = txns.filter(t=>t.id!==editingTxn);
+  txns = mbForget(txns.filter(t=>t.id!==editingTxn), editingTxn);
   save(K.txns, txns);
   closeSheet('txn-backdrop');
   render();
@@ -540,6 +542,8 @@ function findExisting(incoming, acct){
       if(t.dir !== inc.dir) continue;
       if(Math.abs(t.amount - inc.amount) > 0.005) continue;
       if(t.date !== inc.date) continue;
+      // v73: both carry the bank's id and they differ: two real payments.
+      if(typeof bankId === 'function' && bankId(t) && bankId(inc) && bankId(t) !== bankId(inc)) continue;
       used.add(t.id);
       pairs.push({existing:t, incoming:inc});
       break;

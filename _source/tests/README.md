@@ -21,6 +21,7 @@ Every line should start PASS; "errors: []" means no console/page errors.
 - frtest.js       the swipeable Freedom card
 - compacttest.js  v68 compact look: each trimmed part hidden at first, opens/closes on a tap, remembered; nothing lost
 - privacytest.js  this repo is public: no tokens, backups, data files, real names (run before every push)
+- moneybacktest.js v73: money back links, refunds across week edges, Sunday-to-Sunday check-in window, bank-id duplicates (+ screenshots)
 - synctest.js     Sync with Muse: fake GitHub, off by default, Muse entry pulled, phone entry pushed, delete propagates, merge rules, bad token, token never in backup or synced file, price cache never syncs
 
 Note: dates are relative to "today". citest forces an old backup date so the

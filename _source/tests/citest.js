@@ -27,7 +27,7 @@ const SH='../shots/';
   // ---------- full flow ----------
   const {page:p, errs} = await boot();
   ok(await v(p,()=>ciOpen && !document.getElementById('ci').hidden && ciCur==='lastImport'), 'check-in opens itself on Sunday/Monday at step 1');
-  ok(await v(p,()=>document.getElementById('ci-step').textContent==='Step 1 of 5'), 'shows Step 1 of 5');
+  ok(await v(p,()=>document.getElementById('ci-step').textContent==='Step 1 of 6'), 'shows Step 1 of 6 (v73: money back step)');
   await p.screenshot({path:SH+'v52-1-import.png'});
   const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#ci-main')]);
   await fc.setFiles(path.join(__dirname,'wise.csv')); await p.waitForTimeout(900);

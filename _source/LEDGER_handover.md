@@ -287,3 +287,35 @@ Current version is **v56**. Everything above still holds; this is what changed.
 - Same version: Sync with Muse (if on), crypto prices, currency rate, redraw, toast
   ("Up to date · synced" / "· N new from Muse"). Offline: says it's showing what's on the phone.
 - No data change. Tests: `pulltest.js` (16). Full: 194 browser + 39 sync + 20 cloud + 8 privacy.
+
+## v73 (6 Dec 2026): money back, Sunday to Sunday, accuracy
+
+- **Money back** (`js/37d-money-back.js`). A money in can be linked to the purchase it pays
+  back: `backFor` (purchase id) on the money in; `backNo: true` = "not money back", stop asking.
+  The purchase counts only what it cost you; the linked part is never income; anything above the
+  purchase's cost is ordinary money in. Several money-ins can pay back one purchase. Links come
+  first, then the automatic refund match. Deleting a purchase clears links to it. Category is left
+  alone when linking, so unlinking is clean. Plain fields on the transaction: they sync and back up.
+- Where: the transaction sheet (panel under the note: "Money back for a purchase?" with a best
+  guess, or "Pays back ..."; purchases show "Money back · You paid £X"), a picker sheet
+  (`#mb-backdrop`, most likely first with reasons: Same amount / Exactly half / Matches "word" /
+  Same day, plus search), list rows ("you paid £X" under a purchase, "Pays back X" on the money in)
+  and a new check-in step **"Money back?"** after sorting.
+- **Money maths** (`13-periods`): `pairing()` runs once over every transaction (cached until the
+  next save via `window.__ledgerRev`), so refunds pair across week and month edges and come off
+  the purchase on the day it was bought. `totalsOf(list)` does any set of rows; `periodTotals`
+  uses it. A money in under a spending category (pump refund) is never income: it comes off
+  spending. Bank transfers/deposits from people are never auto-matched (only linked by hand).
+- **Check-in, Sunday to Sunday.** `ciWindow()` = everything since the last check-in
+  (`settings.ciLast = {day, ids}`, ids of the last 14 days at close, phone-only). A purchase made
+  late on a Sunday after that Sunday's check-in is caught next time; nothing counts twice. First
+  ever: last Sunday to today. Week closed shows the range (Sun → Sun), count, late rows caught,
+  money paid back. The Home recap uses the same window.
+- **Import overlap.** The import says to download from the last imported day (not the day after:
+  that lost late-Sunday spending) to today. Duplicates are found by Wise's own id
+  (`TransferWise ID` in `note`); without an id, counted, so two identical coffees in one file both
+  import. The "already in, update?" check also respects bank ids.
+- Real data check (private, not in repo): weekly totals unchanged; one refund that crossed a
+  month edge is now paired (spending and income each a little lower that month, correctly).
+- Tests: new `moneybacktest.js` (42). citest now expects 6 steps. compacttest picks a busy month
+  early in a month. Full: 236 browser + 39 sync + 20 cloud + 8 privacy.

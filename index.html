@@ -1673,6 +1673,52 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   .rateline .rl-l{font-size:13.5px;}
   .rateline .rl-r{font-family:var(--display); font-size:14px; color:var(--brass);}
   .rateline .rl-sub{font-size:11px; color:var(--text3); margin-top:3px;}
+  /* ---- v73: money back ---- */
+  #mb-backdrop{z-index:64;}
+  .mb-in{display:flex; justify-content:space-between; align-items:center; gap:12px;}
+  #mb-head .mb-in{background:var(--surface2); border:1px solid var(--line); border-radius:18px; padding:13px 15px; margin-bottom:12px;}
+  .mb-who{font-size:15.5px; font-weight:700; overflow-wrap:anywhere;}
+  .mb-sub{display:block; font-size:12px; color:var(--text2); margin-top:2px; line-height:1.45;}
+  .mb-amt{font-family:var(--display); font-size:17px; font-weight:600; white-space:nowrap;}
+  .mb-amt.in{color:var(--in);}
+  .mb-search{position:relative; margin-bottom:6px;}
+  .mb-search .ti{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text3); width:16px; height:16px;}
+  .mb-search input{padding-left:40px; margin:0;}
+  #mb-list{max-height:52vh; overflow-y:auto; margin:0 -4px; padding:0 4px 6px;}
+  .mb-row{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface);
+    border:1px solid var(--line); border-radius:18px; padding:12px 14px; margin-bottom:8px; color:var(--text);
+    transition:border-color var(--t-state) var(--e), transform 120ms var(--e);}
+  .mb-row:active{transform:scale(0.985);}
+  .mb-row.on{border-color:var(--brass);}
+  .mb-txt{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .mb-nm{font-size:14.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mb-k{font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--brass); font-weight:700; margin-bottom:1px;}
+  .mb-why{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;}
+  .mb-why i{font-style:normal; font-size:10.5px; font-weight:700; color:var(--brass); background:rgba(217,180,74,0.10);
+    border:1px solid rgba(217,180,74,0.28); border-radius:999px; padding:2px 8px;}
+  .mb-r{display:flex; flex-direction:column; align-items:flex-end; gap:2px;}
+  .mb-r b{font-family:var(--display); font-weight:600; font-size:14.5px;}
+  .mb-r small{font-size:11px; color:var(--text3); white-space:nowrap;}
+  /* on a transaction */
+  .mb-panel{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface2);
+    border:1px solid var(--line); border-radius:18px; padding:12px 14px; margin:4px 0 12px; color:var(--text);}
+  .mb-panel.on{border-color:rgba(217,180,74,0.45); background:linear-gradient(180deg, rgba(217,180,74,0.07), rgba(217,180,74,0.02));}
+  .mb-ico{flex:none; width:34px; height:34px; border-radius:12px; display:grid; place-items:center;
+    background:rgba(217,180,74,0.12); color:var(--brass);}
+  .mb-btns{display:flex; flex-direction:column; gap:6px;}
+  /* in the check-in */
+  .mb-card{padding:14px 15px;}
+  .mb-guess{display:flex; gap:11px; align-items:flex-start; margin-top:12px; padding:11px 12px; border-radius:14px;
+    background:rgba(217,180,74,0.06); border:1px dashed rgba(217,180,74,0.35);}
+  .mb-guess .cdot{margin-top:6px;}
+  .mb-q{font-size:14px;}
+  .mb-acts{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px;}
+  .chip.gold{background:var(--brass); border-color:var(--brass); color:#1a1406; font-weight:800;}
+  /* in lists */
+  .backtag{display:block; font-size:10.5px; color:var(--brass); margin-top:1px; white-space:nowrap;}
+  .backamt{color:var(--text2);}
+  .ci-cover{font-size:12.5px; color:var(--text3); margin-top:4px;}
+
 </style>
 
 <!-- ============ SHEET: live rates ============ -->
@@ -1849,6 +1895,8 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
     <input type="text" id="t-memo" maxlength="80" placeholder="What was it for?" autocapitalize="sentences" autocorrect="on" spellcheck="true">
     <div class="memo-err" id="t-memo-err" hidden>Add a short note. Other and Transfers need one so you know what it was later.</div>
   </div>
+  <!-- v73: money back, linked to the purchase it pays back -->
+  <div id="t-back" hidden></div>
   <span class="lab">Date</span>
   <input type="date" id="t-date">
   <button class="btn" id="t-save">Save</button>
@@ -2184,6 +2232,16 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   </div>
 </div></div>
 
+<!-- ============ SHEET: v73 money back - what does this pay back? ============ -->
+<div class="backdrop" id="mb-backdrop"><div class="sheet">
+  <div class="grab"></div>
+  <h2>What is this paying back?</h2>
+  <p class="note" style="margin:4px 0 12px;">Pick the purchase. It will only count what it cost you.</p>
+  <div id="mb-head"></div>
+  <div class="mb-search"><i class="ti ti-search"></i><input type="text" id="mb-search" placeholder="Search any purchase" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  <div id="mb-list"></div>
+</div></div>
+
 <script>
 // ============================================================
 // Storage
@@ -2200,6 +2258,8 @@ const load = (k, fb)=>{ try{ const v = localStorage.getItem(k); return v ? JSON.
    is refused, the oldest undo steps are dropped one at a time to make room,
    and only if that is not enough do you see the warning. */
 const save = (k, v)=>{
+  // v73: anything worked out from the data (refund pairing) is redone after a save.
+  try{ window.__ledgerRev = (window.__ledgerRev||0) + 1; }catch(e){}
   // v66: stamping and the sync timer live here, the one place every save
   // passes through. Both are no-ops while sync is off. Guarded: save()
   // also runs while the app is loading, before the sync section below
@@ -3634,10 +3694,14 @@ document.addEventListener('click', ()=>{ try{ if(sfxCtx()) sfxDecodeAll(); }catc
 // overstated, and a month's "income" includes money that was always yours.
 // So a refund is matched back to what it refunds, and both sides drop away.
 //
+// v73: pairing now looks across week and month edges. The pump takes 99 on
+// Saturday and hands 60 back on Monday: the 60 comes off the Saturday purchase,
+// so Saturday's week shows 39 spent and Monday's week shows no fake "income".
+// Spending always counts on the day you bought, minus whatever came back.
+//
 // Two rules keep this from ever inventing a number:
-//   - it only pairs rows inside the window being measured, so money in minus
-//     money out is left exactly as it was and every balance check still agrees;
-//   - a refund can never exceed what was actually spent with that merchant.
+//   - a refund can never exceed what was actually spent with that merchant;
+//   - it only reaches back REFUND_WINDOW_DAYS, never forward.
 const REFUND_WINDOW_DAYS = 21;
 
 // Money in that you have filed as real earnings is never a refund, whatever the
@@ -3646,40 +3710,91 @@ const NOT_A_REFUND = {income:1, trading:1, transfers:1};
 
 const daysApart = (a, b) => Math.round((parseYMD(b) - parseYMD(a)) / 86400000);
 
-function matchRefunds(list){
-  const off = {}, used = {};
-  const outs = [], ins = [];
-  for(const t of list){
-    if(t.dir === 'out' && !t.auto) outs.push(t);
-    else if(t.dir === 'in' && !NOT_A_REFUND[t.cat || '']) ins.push(t);
-  }
-  if(!outs.length || !ins.length) return {off, used};
+// v73: money back you linked by hand. `backFor` on a money-in names the purchase
+// it pays back (a friend's share of dinner, a part refund). Your link beats any
+// guess. The money in can never take off more than the purchase cost; anything
+// over that still counts as ordinary money in. `backNo` means you said it is
+// not money back, so Ledger stops asking.
+function linkTarget(t){
+  if(!t || t.dir !== 'in' || !t.backFor) return null;
+  const p = txnById(t.backFor);
+  return (p && p.dir === 'out') ? p : null;
+}
+function txnById(id){
+  if(!id) return null;
+  const m = pairCache && pairCache.byId;
+  if(m && m[id] && m[id].id === id) return m[id];
+  return txns.find(x=>x.id===id) || null;
+}
 
-  // Oldest refund first, so an early one cannot be taken by a later one.
-  const queue = ins.slice().sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  for(const r of queue){
+// One pass over every transaction, remembered until the next save, so a month
+// card, a week card and a calendar day can never disagree.
+//   off[purchaseId]   how much has come back against that purchase
+//   used[moneyInId]   how much of that money in went to a purchase
+//   back[purchaseId]  [{id, amt, linked}] where it came from
+let pairCache = null;
+function pairing(){
+  const rev = (typeof window !== 'undefined' && window.__ledgerRev) || 0;
+  if(pairCache && pairCache.arr === txns && pairCache.len === txns.length && pairCache.rev === rev) return pairCache;
+  const byId = Object.create(null);
+  for(const t of txns) byId[t.id] = t;
+  pairCache = {arr: txns, len: txns.length, rev, byId};
+  const off = Object.create(null), used = Object.create(null), back = Object.create(null);
+  const note = (pid, id, amt, linked)=>{ (back[pid] || (back[pid] = [])).push({id, amt, linked}); };
+
+  // 1. Your links first, oldest money in first.
+  const linked = txns.filter(t=> t.dir === 'in' && t.backFor && byId[t.backFor] && byId[t.backFor].dir === 'out')
+                     .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  for(const r of linked){
+    const p = byId[r.backFor];
+    const room = p.amount - (off[p.id] || 0);
+    const amt = Math.max(0, Math.min(r.amount, room));
+    if(amt <= 0.005) continue;
+    off[p.id] = (off[p.id] || 0) + amt; used[r.id] = amt; note(p.id, r.id, amt, true);
+  }
+
+  // 2. Then the automatic match, for refunds from the same shop.
+  const outs = txns.filter(t=> t.dir === 'out' && !t.auto)
+                   .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const ins = txns.filter(t=> t.dir === 'in' && !t.backFor && !t.backNo && !NOT_A_REFUND[t.cat || ''] && !fromAPerson(t))
+                  .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const outDates = outs.map(t=>t.date);
+  const lowerBound = d => { let lo = 0, hi = outDates.length; while(lo < hi){ const m = (lo+hi)>>1; if(outDates[m] < d) lo = m+1; else hi = m; } return lo; };
+  for(const r of ins){
     const key = merchantKey(r.desc || '');
     if(!key || key.length < 3) continue;
+    const from = ymd(new Date(parseYMD(r.date).getTime() - REFUND_WINDOW_DAYS*86400000));
     let best = null, bestGap = null;
-    for(const t of outs){
-      const gap = daysApart(t.date, r.date);
-      if(gap < 0 || gap > REFUND_WINDOW_DAYS) continue;
+    for(let i = lowerBound(from); i < outs.length && outs[i].date <= r.date; i++){
+      const t = outs[i];
       if(!merchantAgrees(key, t)) continue;
       // Never hand back more than was spent - that is a rebate, not a reversal.
       if((t.amount - (off[t.id] || 0)) < r.amount - 0.005) continue;
-      if(bestGap === null || gap < bestGap){ best = t; bestGap = gap; }
+      const gap = daysApart(t.date, r.date);
+      if(bestGap === null || gap <= bestGap){ best = t; bestGap = gap; }
     }
-    if(best){ off[best.id] = (off[best.id] || 0) + r.amount; used[r.id] = true; }
+    if(best){ off[best.id] = (off[best.id] || 0) + r.amount; used[r.id] = r.amount; note(best.id, r.id, r.amount, false); }
   }
-  return {off, used};
+  pairCache.off = off; pairCache.used = used; pairCache.back = back;
+  return pairCache;
 }
+// A bank transfer or deposit is money from a person, never a shop refund: it is
+// only ever linked by you. Matching it by name would let "Test Person" pay off
+// a purchase at "Testtown Fuel".
+function fromAPerson(t){
+  if(/Transaction Details Type:\s*(DEPOSIT|TRANSFER)/i.test(String(t.note||''))) return true;
+  return /\u00b7\s*(DEPOSIT|TRANSFER)\b/i.test(String(t.desc||'')) || / · (DEPOSIT|TRANSFER)\b/i.test(String(t.desc||''));
+}
+// Kept for anything that still asks for the old shape.
+function matchRefunds(){ const p = pairing(); return {off: p.off, used: p.used}; }
 
-function periodTotals(startD, endD){
-  const s = ymd(startD), e = ymd(endD);
-  const inRange = txns.filter(t=> t.date >= s && t.date <= e);
-  const paired = matchRefunds(inRange);
-  const off = paired.off, used = paired.used;
-  let inn = 0, out = 0, refundsBack = 0, movedOut = 0, movedIn = 0;
+// Is this category money you spend? A money in filed under one (a part refund
+// at the pump, a shop handing money back) is never earnings.
+const isSpendCat = c => !!c && !NOT_A_REFUND[c] && c !== 'refunds' && typeof catKind === 'function' && catKind(c) === 'spend';
+
+function totalsOf(inRange, s, e){
+  const P = pairing(), off = P.off, used = P.used;
+  let inn = 0, out = 0, refundsBack = 0, movedOut = 0, movedIn = 0, backLinked = 0;
   const byCat = {};
   for(const t of inRange){
     // v64: moved to or from your investments - not spending, not earnings
@@ -3687,16 +3802,21 @@ function periodTotals(startD, endD){
       if(t.dir === 'out') movedOut += t.amount; else if(t.dir === 'in') movedIn += t.amount;
       continue;
     }
-    if(t.dir === 'in' && !used[t.id]){
-      // v63: filed as Refunds but not paired with a purchase in this window:
-      // still not earnings. It comes off spending, so "You keep" is honest
-      // and money in minus money out is unchanged.
-      if(t.cat === 'refunds') refundsBack += t.amount;
-      else inn += t.amount;
+    if(t.dir === 'in'){
+      // The part that paid back a purchase already came off that purchase.
+      const rest = t.amount - (used[t.id] || 0);
+      if(used[t.id] && t.backFor) backLinked += used[t.id];
+      if(rest > 0.005){
+        // v63: filed as Refunds but not paired: still not earnings.
+        // v73: same for money in filed under a spending category. But what is
+        // left over after a link (paid back more than it cost) is money in.
+        if(!used[t.id] && (t.cat === 'refunds' || isSpendCat(t.cat))) refundsBack += rest;
+        else inn += rest;
+      }
     }
     if(t.dir === 'out'){
       const amt = t.amount - (off[t.id] || 0);
-      if(amt <= 0.005) continue;          // refunded in full: it never happened
+      if(amt <= 0.005) continue;          // paid back in full: it never cost you
       out += amt;
       const c = t.cat || '__none';
       byCat[c] = (byCat[c]||0) + amt;
@@ -3704,8 +3824,13 @@ function periodTotals(startD, endD){
     // transfers are movement between your own pots, never income or spending
   }
   out -= refundsBack;
-  return {inn, out, net: inn - out, refundsBack, movedOut, movedIn, count: inRange.length, byCat, txns: inRange,
+  return {inn, out, net: inn - out, refundsBack, backLinked, movedOut, movedIn, count: inRange.length, byCat, txns: inRange,
           start: s, end: e, refundOff: off, refundUsed: used};
+}
+
+function periodTotals(startD, endD){
+  const s = ymd(startD), e = ymd(endD);
+  return totalsOf(txns.filter(t=> t.date >= s && t.date <= e), s, e);
 }
 
 // ============================================================
@@ -4991,11 +5116,18 @@ function txnRowInner(t){
     sub = acc+' → '+acctById(t.toAcct).name+(t.memo ? ' · '+t.memo : ' · not spending');
     dot = '<span class="cdot hollow"></span>';
   } else if(t.dir==='in'){
-    right = '<span class="in">+'+money(t.amount)+'</span>';
-    sub = catById(t.cat).name+(t.memo ? ' · '+t.memo : '')+' · '+acc;
+    // v73: money back is not income: say what it paid back, quieter figure
+    const P = pairing(), lp = linkTarget(t);
+    const isBack = !!P.used[t.id];
+    right = '<span class="'+(isBack ? 'backamt' : 'in')+'">+'+money(t.amount)+'</span>';
+    sub = lp ? 'Pays back '+String(lp.desc||'').split(' · ')[0]
+        : isBack ? 'Refund · comes off what you spent'
+        : catById(t.cat).name+(t.memo ? ' · '+t.memo : '')+' · '+acc;
     dot = '<span class="cdot" style="background:'+esc(catById(t.cat).colour||'var(--in)')+'"></span>';
   } else {
-    right = '<span class="out">−'+money(t.amount)+'</span>';
+    const back = pairing().off[t.id] || 0;
+    right = '<span class="out">−'+money(t.amount)+'</span>'+
+      (back > 0.005 ? '<span class="backtag">you paid '+money(Math.max(0, t.amount - back))+'</span>' : '');
     sub = (t.cat ? catById(t.cat).name+(t.memo ? ' · '+t.memo : needsMemo(t) ? ' · needs a note' : '') : 'Needs a category')+' · '+acc;
     dot = t.cat ? '<span class="cdot" style="background:'+esc(catById(t.cat).colour||'var(--text3)')+'"></span>'
                 : '<span class="cdot none"></span>';
@@ -5015,7 +5147,7 @@ function wireTxnRows(){
   });
   document.querySelectorAll('[data-deltxn]').forEach(b=>{
     b.onclick = ()=>{
-      txns = txns.filter(t=>t.id!==b.dataset.deltxn);
+      txns = mbForget(txns.filter(t=>t.id!==b.dataset.deltxn), b.dataset.deltxn);
       save(K.txns, txns);
       openSwipe = null;
       render();
@@ -5997,7 +6129,7 @@ function noteCat(id){
   const m = memo('noteCat', ()=>{ const o = Object.create(null); for(const c of cats) o[c.id] = noteCatSlow(c); return o; });
   return !!m[id];
 }
-function needsMemo(t){ return !!t && t.dir !== 'transfer' && noteCat(t.cat) && !String(t.memo||'').trim(); }
+function needsMemo(t){ return !!t && t.dir !== 'transfer' && !t.backFor && noteCat(t.cat) && !String(t.memo||'').trim(); }
 function updateMemoLabel(){
   const lab = document.getElementById('t-memo-lab'); if(!lab) return;
   const cat = txnDir === 'transfer' ? null : document.getElementById('t-cat').value;
@@ -6039,8 +6171,10 @@ function openTxn(id){
     document.getElementById('t-memo').value = t.memo || '';
     renderTxnNote(t);
     updateMemoLabel();
+    try{ renderTxnBack(t); }catch(e){}
   } else {
     renderTxnNote(null);
+    try{ renderTxnBack(null); }catch(e){}
     document.getElementById('t-memo').value = '';
     setDir('out');
     document.getElementById('t-amount').value = '';
@@ -6150,7 +6284,7 @@ function offerRule(desc, cat){
 }
 document.getElementById('t-delete').onclick = ()=>{
   if(!editingTxn) return;
-  txns = txns.filter(t=>t.id!==editingTxn);
+  txns = mbForget(txns.filter(t=>t.id!==editingTxn), editingTxn);
   save(K.txns, txns);
   closeSheet('txn-backdrop');
   render();
@@ -6407,6 +6541,8 @@ function findExisting(incoming, acct){
       if(t.dir !== inc.dir) continue;
       if(Math.abs(t.amount - inc.amount) > 0.005) continue;
       if(t.date !== inc.date) continue;
+      // v73: both carry the bank's id and they differ: two real payments.
+      if(typeof bankId === 'function' && bankId(t) && bankId(inc) && bankId(t) !== bankId(inc)) continue;
       used.add(t.id);
       pairs.push({existing:t, incoming:inc});
       break;
@@ -6896,6 +7032,33 @@ function parseAmount(s){
   return neg ? -n : n;
 }
 const txnHash = t => [t.date, t.amount.toFixed(2), String(t.desc||'').toLowerCase().replace(/\s+/g,'').slice(0,24), t.acct].join('|');
+// v73: the bank's own id for a row, when the statement gives one (Wise does).
+// Two rows with the same id are the same payment, however the description was
+// written; two with different ids are two payments, even if everything else
+// matches (two identical coffees on one day).
+const bankId = t => { const m = String(t && t.note || '').match(/TransferWise ID:\s*([A-Za-z0-9_-]+)/); return m ? m[1] : ''; };
+// Duplicate check for a whole file. With an id: seen before or not. Without
+// one: counted, so a file with two identical rows adds two, never one, and a
+// re-import of that file adds none.
+function makeDupeCheck(){
+  const ids = new Set(), noIdCount = {}, allCount = {}, fileCount = {};
+  for(const t of txns){
+    const id = bankId(t), h = txnHash(t);
+    allCount[h] = (allCount[h]||0) + 1;
+    if(id) ids.add(id); else noIdCount[h] = (noIdCount[h]||0) + 1;
+  }
+  return rec => {
+    const id = bankId(rec), h = txnHash(rec);
+    if(id){
+      if(ids.has(id)) return true;
+      // An older copy saved before ids were kept: match it once, by its details.
+      if(noIdCount[h] > 0){ noIdCount[h]--; ids.add(id); return true; }
+      ids.add(id); return false;
+    }
+    fileCount[h] = (fileCount[h]||0) + 1;
+    return fileCount[h] <= (allCount[h]||0);
+  };
+}
 
 let impRows = null, impCols = [];
 
@@ -7505,7 +7668,7 @@ function buildImportRows(){
   const ai = impCols.indexOf('amount'), ii = impCols.indexOf('in'), oi = impCols.indexOf('out');
   const headerRow = document.getElementById('imp-header').value === 'yes' ? impRows[0] : null;
   const out = [], problems = [];
-  const existing = new Set(txns.map(txnHash));
+  const isDupe = makeDupeCheck();
   let dupes = 0;
 
   // A foreign currency with no usable rate must stop the import, not import raw
@@ -7603,9 +7766,7 @@ function buildImportRows(){
       rec.srcAmount = Math.round(srcAmt * 100) / 100;
       rec.fxRate    = rowRate;
     }
-    const h = txnHash(rec);
-    if(existing.has(h)){ dupes++; continue; }
-    existing.add(h);
+    if(isDupe(rec)){ dupes++; continue; }
     out.push(rec);
   }
   // Any currency the file uses that we could not price stops the import, the
@@ -8377,13 +8538,12 @@ function lastStatementDate(acctId){
   }
   return best;
 }
-// The day after, because the last day imported is already covered. Banks are
-// inclusive on both ends of a range, so starting on the same day just makes
-// duplicates for the de-duper to catch.
+// v73: the SAME day as the last file, not the day after. A file downloaded on
+// Sunday morning stops at Sunday morning: starting on Monday lost everything
+// bought later that Sunday. Overlap is safe: the importer skips anything
+// already in (by the bank's own transaction id where there is one).
 function nextImportFrom(acctId){
-  const last = lastStatementDate(acctId);
-  if(!last) return null;
-  return ymd(new Date(parseYMD(last).getTime() + 86400000));
+  return lastStatementDate(acctId) || null;
 }
 function daysSince(ds){
   if(!ds) return null;
@@ -8398,12 +8558,10 @@ function importRangeLine(acctId){
     return { from:null, text:'Nothing imported yet, so download as far back as your bank will give you.' };
   }
   const gap = daysSince(from);
-  const tail = gap === null ? ''
-    : gap < 0  ? ''
-    : gap === 0 ? ' — that is today.'
-    : gap > 45  ? ' — that is ' + gap + ' days, so expect a big file.'
-    : ' — ' + gap + ' day' + (gap===1?'':'s') + ' to catch up on.';
-  return { from: from, text: 'Start from ' + fmtDay(from) + tail };
+  const tail = gap === null || gap < 0 ? ''
+    : gap > 45  ? ', ' + gap + ' days, so expect a big file'
+    : '';
+  return { from: from, text: 'Download from ' + fmtDay(from) + ' to today' + tail + '. Overlap is fine: anything already in is skipped.' };
 }
 
 // ============================================================
@@ -8422,6 +8580,9 @@ function weekTasks(){
      done: doneThisWeek('lastImport')},
     {key:'tag', label:'Sort the new shops', action:'Sort', hint:'Give anything new a category.',
      done: !txns.some(needsAttention)},
+    // v73: money in that pays you back for something
+    {key:'back', label:'Link any money back', action:'Link', hint:'A friend paying their share, or part of a refund.',
+     done: (()=>{ try{ return ciBackList().length === 0; }catch(e){ return true; } })()},
     {key:'lastAssetVal', label:'Check everything you own', action:'Check',
      hint: invAny() ? 'Go through each holding: how many, and what it is worth.' : manualAssets().length ? 'One reading each keeps real growth separate from money you added.' : 'Nothing tracked yet — nothing to do here.',
      na: manualAssets().length === 0 && !invAny(), done: doneThisWeek('lastAssetVal')},
@@ -8502,15 +8663,13 @@ function renderWeekSheet(){
     remaining === 0 ? 'All done — close for this week' : 'Done for this week';
 
   // a short recap of the week just gone
-  const ws = weekStart(new Date());
-  const prevStart = new Date(ws.getTime() - 7*86400000);
-  const inWeek = txns.filter(t=>{ const d = parseYMD(t.date); return d >= prevStart && d < ws; });
-  // v63: the same sum as every month figure (refunds paired, transfers out)
-  const wkT = periodTotals(prevStart, new Date(ws.getTime() - 86400000));
+  // v73: since the last check-in, Sunday to Sunday (the same sum as every figure)
+  const W = ciWindow();
+  const inWeek = W.list, wkT = W.totals;
   const out = wkT.out, inn = wkT.inn;
   document.getElementById('week-recap').innerHTML = (inWeek.length === 0
-    ? '<div class="note" style="margin-top:12px;">Nothing recorded for last week yet — that is what the import is for.</div>'
-    : '<div class="rule">Last week</div><div class="card">'+
+    ? '<div class="note" style="margin-top:12px;">Nothing new since your last check-in yet — that is what the import is for.</div>'
+    : '<div class="rule">'+esc(ciRangeLabel(W.start, W.end))+'</div><div class="card">'+
       '<div class="lrow"><div class="d1">Spent</div><div class="amtcol out">'+moneyPair(out)+'</div></div>'+
       '<div class="lrow"><div class="d1">Received</div><div class="amtcol in">'+moneyPair(inn)+'</div></div>'+
       '<div class="lrow"><div class="d1">Net</div><div class="amtcol '+(inn-out>=0?'in':'out')+'">'+moneyPair(inn-out)+'</div></div></div>')
@@ -10263,7 +10422,7 @@ paintCloudRow();
 function sortKey(t){
   return merchantKey(t.desc) || merchantKey(t.note) || String(t.desc||'').toLowerCase().slice(0,18) || 'unlabelled';
 }
-function needsCat(t){ return !!t && !t.cat && t.dir !== 'transfer'; }
+function needsCat(t){ return !!t && !t.cat && !t.backFor && t.dir !== 'transfer'; }
 function needsAttention(t){ return needsCat(t) || needsMemo(t); }
 function uncatList(){
   return txns.filter(needsAttention).sort((a,b)=> String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
@@ -10586,7 +10745,7 @@ const CI_VIEWS = {
       const list = usable.length ? usable : accts;
       const sel = list.some(a=>a.id===settings.ciAcct) ? settings.ciAcct : list[0].id;
       const range = importRangeLine(sel);
-      return '<h1 id="ci-title">Import this week</h1>'+
+      return '<h1 id="ci-title">Import since last Sunday</h1>'+
         '<p class="ci-lede">In Wise, download a CSV statement. <b>'+esc(String(range.text).replace(/[.\s]+$/,''))+'</b>.</p>'+
         '<div class="ci-card"><div class="ci-row"><label for="ci-acct">Account</label></div>'+
         '<select id="ci-acct" style="margin:10px 0 0;">'+list.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===sel?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select></div>'+
@@ -10831,16 +10990,14 @@ const CI_VIEWS = {
   },
   done: {
     html(){
+      if(!ciMeta.win) ciMeta.win = ciWindow();
       if(!ciMeta.finished) ciFinish();
-      const ws = weekStart(new Date());
-      const ps = new Date(ws.getTime() - 7*86400000), pe = new Date(ws.getTime() - 86400000);
-      const inWeek = txns.filter(t=>{ const d = parseYMD(t.date); return d >= ps && d < ws; });
-      const wkT = periodTotals(ps, pe);
+      // v73: everything since your last check-in, Sunday to Sunday, each row once
+      const W = ciMeta.win;
+      const wkT = W.totals;
       const out = wkT.out, inn = wkT.inn;
       const kept = inn - out;
-      const range = ps.getMonth() === pe.getMonth()
-        ? ps.getDate()+'–'+pe.getDate()+' '+pe.toLocaleDateString('en-GB',{month:'long'})
-        : fmtDay(ymd(ps))+' – '+fmtDay(ymd(pe));
+      const range = ciRangeLabel(W.start, W.end);
       const streak = Number(settings.weekStreak)||0;
       const nwNow = netWorthAt(todayYMD()), nwThen = netWorthAt(ymd(new Date(Date.now() - 7*86400000)));
       const nwD = nwNow - nwThen;
@@ -10856,7 +11013,8 @@ const CI_VIEWS = {
       const unc = uncatList().length; if(unc && !ciSkipped().includes('tag')) later.push(unc+' still need a category');
       const row = (a,b)=>'<div><span>'+a+'</span><span>'+b+'</span></div>';
       return '<div class="ci-hero" style="padding-top:18px;"><div class="ic gold">'+ICON_BOOK+'</div><h1 id="ci-title">Week closed</h1>'+
-        '<p>'+esc(range)+(streak > 1 ? ' · '+streak+' weeks in a row' : '')+'</p></div>'+
+        '<p>'+esc(range)+(streak > 1 ? ' · '+streak+' weeks in a row' : '')+'</p>'+
+        '<p class="ci-cover">'+W.list.length+' transaction'+(W.list.length===1?'':'s')+(W.late ? ' · '+W.late+' caught from last Sunday' : '')+(wkT.backLinked > 0.005 ? ' · '+money0(wkT.backLinked)+' paid back' : '')+'</p></div>'+
         '<div class="ci-sum"><div><small>Spent</small><b style="color:var(--out);">'+money0(out)+'</b></div>'+
         '<div><small>Came in</small><b style="color:var(--in);">'+money0(inn)+'</b></div>'+
         '<div><small>Kept</small><b>'+(kept >= 0 ? '+' : '−')+money0(Math.abs(kept))+'</b></div></div>'+
@@ -10877,6 +11035,10 @@ const CI_VIEWS = {
 // Reaching the end closes the week: the streak, the chip and the sound.
 function ciFinish(){
   ciMeta.finished = true;
+  // v73: freeze what this check-in covered, then mark it all as counted, so
+  // the next one starts exactly where this one stopped (Sunday to Sunday).
+  if(!ciMeta.win) ciMeta.win = ciWindow();
+  ciRecordClose();
   const real = ciSteps();
   const allDone = real.every(t=>t.done);
   if(allDone){
@@ -12353,7 +12515,7 @@ document.getElementById('s-cal').addEventListener('click', e=>{ if(e.target.clos
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 72;
+const APP_VERSION = 73;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 
@@ -12455,6 +12617,305 @@ function ptrSet(dy, armed){
   window.addEventListener('touchcancel', end, {passive:true});
 })();
 window.__pullRefresh = pullRefresh;
+
+// ============================================================
+// v73: money back, and the Sunday-to-Sunday check-in window.
+//
+// Money back: a friend sends you their half of dinner, a shop refunds part of
+// an order. Link that money in to the purchase (`backFor` on the money in) and
+// the purchase only counts what it really cost you. The maths lives in
+// pairing() (13-periods): your links first, capped at what the purchase cost,
+// anything extra still counts as money in. Nothing is ever counted twice.
+//
+// Check-in window: each check-in covers everything since the last one, so a
+// purchase made late on a Sunday, after that Sunday's check-in, is picked up by
+// the next one. Every transaction lands in exactly one check-in.
+// ============================================================
+
+// ---------- the check-in window ----------
+const CI_LATE_DAYS = 14;   // how far back a late-arriving row is still caught
+function ciWindow(){
+  const today = todayYMD();
+  const last = settings.ciLast && settings.ciLast.day ? settings.ciLast : null;
+  let start, list;
+  if(last && last.day <= today){
+    const seen = new Set(Array.isArray(last.ids) ? last.ids : []);
+    const floor = ymd(new Date(parseYMD(last.day).getTime() - CI_LATE_DAYS*86400000));
+    start = last.day;
+    list = txns.filter(t=> t.date && t.date <= today &&
+      (t.date > last.day || (t.date >= floor && !seen.has(t.id))));
+  } else {
+    // First check-in: last Sunday through today, both Sundays included.
+    const ws = weekStart(new Date());
+    start = ymd(parseYMD(today) > ws ? ws : new Date(ws.getTime() - 7*86400000));
+    list = txns.filter(t=> t.date && t.date >= start && t.date <= today);
+  }
+  const late = list.filter(t=> t.date < start || (last && t.date === last.day)).length;
+  let tot = null;
+  return {start, end: today, list, late, get totals(){ return tot || (tot = totalsOf(list, start, today)); }};
+}
+// Called once a check-in is closed: everything up to today is now counted.
+function ciRecordClose(){
+  const today = todayYMD();
+  const floor = ymd(new Date(parseYMD(today).getTime() - CI_LATE_DAYS*86400000));
+  settings.ciLast = {day: today, ids: txns.filter(t=> t.date >= floor && t.date <= today).map(t=>t.id)};
+  save(K.settings, settings);
+}
+function ciRangeLabel(a, b){
+  const f = ds => parseYMD(ds).toLocaleDateString('en-GB',{weekday:'short', day:'numeric', month:'short'});
+  return a === b ? f(a) : f(a) + ' → ' + f(b);
+}
+
+// ---------- money back: who, what, suggestions ----------
+const MB_SKIP_CATS = {income:1, trading:1, invested:1, taxrebate:1};
+// "TEST PERSON · DEPOSIT" -> "Test Person"
+function mbWho(t){
+  let s = String(t.desc||'').split(' · ')[0].trim() || 'Money in';
+  if(s === s.toUpperCase()) s = s.toLowerCase().replace(/\b[a-z]/g, c=>c.toUpperCase());
+  return s;
+}
+// The reference they typed, if the statement kept one.
+function mbRef(t){
+  const m = String(t.note||'').match(/Payment Reference:\s*([^·]+)/i);
+  const r = (m ? m[1] : '').trim();
+  return t.memo || (r && r.toLowerCase() !== 'deposit' ? r.charAt(0) + r.slice(1).toLowerCase() : '');
+}
+// A money in worth asking about: not pay, not already explained.
+function mbAskable(t){
+  if(!t || t.dir !== 'in' || t.backFor || t.backNo) return false;
+  if(MB_SKIP_CATS[t.cat || '']) return false;
+  if(t.cat && catKind(t.cat) === 'income' && t.cat !== 'otherin') return false;
+  return !pairing().used[t.id];
+}
+function mbRoom(p, forIn){
+  const P = pairing();
+  let off = P.off[p.id] || 0;
+  if(forIn && forIn.backFor === p.id) off -= (P.used[forIn.id] || 0);
+  return Math.max(0, p.amount - off);
+}
+const MB_WORDS_SKIP = /^(from|with|reference|deposit|transfer|payment|money|sent|card|thanks|cheers|back)$/;
+function mbWords(t){
+  return (mbRef(t) + ' ' + String(t.memo||'')).toLowerCase().split(/[^a-z]+/).filter(w=> w.length >= 4 && !MB_WORDS_SKIP.test(w));
+}
+// Purchases this money in could be paying back, best first, each with a reason.
+function mbSuggestions(inT, query){
+  const from = ymd(new Date(parseYMD(inT.date).getTime() - 75*86400000));
+  const to   = ymd(new Date(parseYMD(inT.date).getTime() + 10*86400000));
+  const words = mbWords(inT);
+  // A shop refund names the shop: same shop is the strongest clue there is.
+  const shop = fromAPerson(inT) ? '' : merchantKey(inT.desc || '');
+  const q = String(query||'').trim().toLowerCase();
+  const out = [];
+  for(const p of txns){
+    if(p.dir !== 'out' || p.auto) continue;
+    if(p.cat === 'invested' || p.cat === 'trading') continue;
+    if(!q && (p.date < from || p.date > to)) continue;
+    const hay = (String(p.desc||'') + ' ' + String(p.memo||'') + ' ' + (p.cat ? catById(p.cat).name : '')).toLowerCase();
+    if(q && hay.indexOf(q) < 0) continue;
+    const room = mbRoom(p, inT);
+    if(room <= 0.005 && inT.backFor !== p.id) continue;
+    let score = 0; const why = [];
+    // To the penny (a split can round by a penny either way).
+    const near = x => Math.abs(inT.amount - p.amount * x) < 0.015 || (x < 1 && Math.abs(inT.amount - p.amount * x) <= 0.011);
+    if(near(1)){ score += 60; why.push('Same amount'); }
+    else if(near(0.5)){ score += 55; why.push('Exactly half'); }
+    else if(near(1/3)){ score += 40; why.push('A third'); }
+    else if(near(0.25)){ score += 35; why.push('A quarter'); }
+    else if(inT.amount <= room + 0.005){ score += 10; }
+    if(shop && shop.length >= 3 && merchantAgrees(shop, p)){ score += 45; why.unshift('Same shop'); }
+    const hit = words.find(w=> hay.indexOf(w) >= 0);
+    if(hit){ score += 35; why.push('Matches “' + hit + '”'); }
+    const gap = Math.abs(daysApart(p.date, inT.date));
+    if(gap === 0){ score += 12; why.push('Same day'); }
+    else if(gap <= 3) score += 8;
+    score -= gap * 0.35 + Math.max(0, gap - 14) * 1.0;   // older than a fortnight fades fast
+    if(p.date > inT.date) score -= 6;              // usually you pay first, then get paid back
+    if(inT.amount > room + 0.005) score -= 15;     // would only part-cover it
+    if(inT.backFor === p.id){ score += 1000; why.unshift('Linked now'); }
+    out.push({p, score, why, room});
+  }
+  out.sort((a,b)=> b.score - a.score || (a.p.date < b.p.date ? 1 : -1));
+  return out.slice(0, q ? 40 : 12);
+}
+function mbBest(inT){
+  const s = mbSuggestions(inT)[0];
+  return s && s.score >= 30 ? s : null;
+}
+
+// ---------- linking ----------
+function mbSet(inId, fields, undoMsg){
+  const before = txns.find(t=>t.id===inId);
+  if(!before) return;
+  const prev = {backFor: before.backFor, backNo: before.backNo, cat: before.cat};
+  txns = txns.map(t=>{
+    if(t.id !== inId) return t;
+    const n = {...t, ...fields};
+    if(!n.backFor) delete n.backFor;
+    if(!n.backNo) delete n.backNo;
+    return n;
+  });
+  save(K.txns, txns);
+  render();
+  return ()=>{ mbSet(inId, prev); if(ciOpen) ciRender(false); };
+}
+function mbLink(inId, purchaseId){
+  const inT = txns.find(t=>t.id===inId), p = txns.find(t=>t.id===purchaseId);
+  if(!inT || !p) return;
+  // A link explains the money, so it no longer needs a category or a note to say
+  // so. Your category is left exactly as it was, so unlinking puts it all back.
+  const undo = mbSet(inId, {backFor: purchaseId, backNo: false});
+  sfx('pencil'); buzz();
+  const left = Math.max(0, p.amount - (pairing().off[p.id] || 0));
+  const extra = inT.amount - (pairing().used[inId] || 0);
+  showToast('Linked. <b>' + esc(p.desc ? p.desc.split(' · ')[0] : 'It') + '</b> now costs you ' + money(left) +
+    (extra > 0.005 ? ' · ' + money(extra) + ' extra counts as money in' : ''), undo);
+}
+function mbUnlink(inId){
+  const undo = mbSet(inId, {backFor: false});
+  showToast('Unlinked. It counts as money in again', undo);
+}
+function mbNotBack(inId){
+  const undo = mbSet(inId, {backNo: true, backFor: false});
+  showToast('Got it. Not money back', undo);
+}
+
+// ---------- the picker ----------
+let mbInId = null, mbAfter = null;
+function openMoneyBack(inId, after){
+  const inT = txns.find(t=>t.id===inId);
+  if(!inT) return;
+  mbInId = inId; mbAfter = after || null;
+  document.getElementById('mb-head').innerHTML =
+    '<div class="mb-in"><div><div class="mb-who">' + esc(mbWho(inT)) + '</div>' +
+    '<div class="mb-sub">' + esc(fmtDay(inT.date) + (mbRef(inT) ? ' · ' + mbRef(inT) : '')) + '</div></div>' +
+    '<div class="mb-amt in">+' + money(inT.amount) + '</div></div>';
+  const s = document.getElementById('mb-search');
+  s.value = '';
+  mbPaint();
+  openSheet('mb-backdrop');
+}
+function mbPaint(){
+  const inT = txns.find(t=>t.id===mbInId);
+  if(!inT) return;
+  const q = document.getElementById('mb-search').value;
+  const list = mbSuggestions(inT, q);
+  const el = document.getElementById('mb-list');
+  if(!list.length){
+    el.innerHTML = '<div class="note" style="padding:18px 4px;">' + (q ? 'No purchase matches “' + esc(q) + '”.' : 'No purchases near that date. Search to look further back.') + '</div>';
+    return;
+  }
+  el.innerHTML = (q ? '' : '<div class="rule" style="margin-top:6px;">Most likely first</div>') + list.map(({p, why, room})=>{
+    const col = p.cat ? (catById(p.cat).colour || 'var(--text3)') : 'var(--text3)';
+    const after = Math.max(0, room - inT.amount);
+    return '<button class="mb-row' + (inT.backFor === p.id ? ' on' : '') + '" data-mbp="' + esc(p.id) + '">' +
+      '<span class="cdot" style="background:' + esc(col) + '"></span>' +
+      '<span class="mb-txt"><span class="mb-nm">' + esc((p.desc||'Untitled').split(' · ')[0]) + '</span>' +
+      '<span class="mb-sub">' + esc(fmtDay(p.date) + (p.memo ? ' · ' + p.memo : '')) + '</span>' +
+      (why.length ? '<span class="mb-why">' + why.map(w=>'<i>' + esc(w) + '</i>').join('') + '</span>' : '') + '</span>' +
+      '<span class="mb-r"><b>' + money(p.amount) + '</b><small>you pay ' + money(after) + '</small></span></button>';
+  }).join('');
+  el.querySelectorAll('[data-mbp]').forEach(b=> b.onclick = ()=>{
+    const id = mbInId;
+    mbLink(id, b.dataset.mbp);
+    closeSheet('mb-backdrop');
+    if(mbAfter) setTimeout(mbAfter, 120);
+  });
+}
+document.getElementById('mb-search').addEventListener('input', mbPaint);
+
+// ---------- the panel on a transaction ----------
+// Money in: what it pays back, or a way to link it. Purchase: what came back.
+function renderTxnBack(t){
+  const box = document.getElementById('t-back');
+  if(!box) return;
+  if(!t || t.dir === 'transfer'){ box.innerHTML = ''; box.hidden = true; return; }
+  const P = pairing();
+  let html = '';
+  if(t.dir === 'in'){
+    const p = linkTarget(t);
+    if(p){
+      const used = P.used[t.id] || 0, extra = t.amount - used;
+      html = '<div class="mb-panel on"><div class="mb-ico">' + MB_ICON + '</div><div class="mb-txt">' +
+        '<span class="mb-k">Pays back</span><span class="mb-nm">' + esc((p.desc||'Untitled').split(' · ')[0]) + '</span>' +
+        '<span class="mb-sub">' + esc(fmtDay(p.date) + ' · ' + money(p.amount) + ' · you paid ' + money(Math.max(0, p.amount - (P.off[p.id]||0)))) +
+        (extra > 0.005 ? '<br>' + esc(money(extra) + ' more than it cost, counted as money in') : '') + '</span></div>' +
+        '<div class="mb-btns"><button class="chip" id="t-back-change">Change</button><button class="chip" id="t-back-un">Unlink</button></div></div>';
+    } else if(P.used[t.id]){
+      const back = Object.keys(P.back).find(pid=> P.back[pid].some(b=>b.id===t.id));
+      const p = back ? txnById(back) : null;
+      html = '<div class="mb-panel"><div class="mb-ico">' + MB_ICON + '</div><div class="mb-txt"><span class="mb-k">Refund, matched by itself</span>' +
+        '<span class="mb-sub">' + esc(p ? 'Comes off ' + (p.desc||'').split(' · ')[0] + ' on ' + fmtDay(p.date) + '. Not counted as money in.' : 'Not counted as money in.') + '</span></div>' +
+        '<div class="mb-btns"><button class="chip" id="t-back-link">Link elsewhere</button></div></div>';
+    } else if(!MB_SKIP_CATS[t.cat||'']){
+      const best = t.id ? mbBest(t) : null;
+      html = '<button class="mb-panel tap" id="t-back-link"><div class="mb-ico">' + MB_ICON + '</div><div class="mb-txt">' +
+        '<span class="mb-nm">Money back for a purchase?</span>' +
+        '<span class="mb-sub">' + (best ? esc('Maybe ' + (best.p.desc||'').split(' · ')[0] + ', ' + fmtDay(best.p.date) + ' · ' + money(best.p.amount)) : 'A friend paying their share, or part of a refund') + '</span></div>' +
+        '<i class="ti ti-chevron-right" style="color:var(--text3)"></i></button>';
+    }
+  } else if(t.dir === 'out' && P.back[t.id]){
+    const rows = P.back[t.id].map(b=>{
+      const r = txnById(b.id);
+      return '<span class="mb-sub">+' + esc(money(b.amt)) + ' ' + esc(r ? (b.linked ? 'from ' + mbWho(r) : 'refund') + ' · ' + fmtDay(r.date) : '') + '</span>';
+    }).join('');
+    const left = Math.max(0, t.amount - (P.off[t.id]||0));
+    html = '<div class="mb-panel on"><div class="mb-ico">' + MB_ICON + '</div><div class="mb-txt">' +
+      '<span class="mb-k">Money back</span><span class="mb-nm">You paid ' + money(left) + '</span>' + rows + '</div></div>';
+  }
+  box.innerHTML = html; box.hidden = !html;
+  const go = ()=>{ closeSheet('txn-backdrop'); setTimeout(()=>openMoneyBack(t.id, ()=>openTxn(t.id)), 160); };
+  const a = document.getElementById('t-back-link'); if(a) a.onclick = go;
+  const c = document.getElementById('t-back-change'); if(c) c.onclick = go;
+  const u = document.getElementById('t-back-un'); if(u) u.onclick = ()=>{ mbUnlink(t.id); renderTxnBack(txns.find(x=>x.id===t.id)); };
+}
+const MB_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/></svg>';
+
+// ---------- the check-in step ----------
+function ciBackList(){
+  return ciWindow().list.filter(mbAskable)
+    .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+function ciBackHTML(){
+  const list = ciBackList();
+  const head = '<h1 id="ci-title">Money back?</h1>' +
+    '<p class="ci-lede">Money that came in this week. If it pays you back for something, link it and that purchase only counts your share.</p>';
+  if(!list.length) return ciBanner() + '<div class="ci-hero"><div class="ic gold" style="color:var(--in);">' + TICK_SVG + '</div><h1 id="ci-title">Nothing to link</h1><p>Every pound in is explained.</p></div>';
+  return ciBanner() + head + list.map(t=>{
+    const best = mbBest(t);
+    return '<div class="ci-card mb-card"><div class="mb-in"><div><div class="mb-who">' + esc(mbWho(t)) + '</div>' +
+      '<div class="mb-sub">' + esc(fmtDay(t.date) + (mbRef(t) ? ' · ' + mbRef(t) : '') + ' · ' + (t.cat ? catById(t.cat).name : 'No category')) + '</div></div>' +
+      '<div class="mb-amt in">+' + money(t.amount) + '</div></div>' +
+      (best ? '<div class="mb-guess"><span class="cdot" style="background:' + esc(best.p.cat ? catById(best.p.cat).colour || 'var(--text3)' : 'var(--text3)') + '"></span>' +
+        '<span class="mb-txt"><span class="mb-q">Paying back <b>' + esc((best.p.desc||'').split(' · ')[0]) + '</b>?</span>' +
+        '<span class="mb-sub">' + esc(fmtDay(best.p.date) + ' · ' + money(best.p.amount) + ' · you pay ' + money(Math.max(0, best.room - t.amount))) + '</span>' +
+        (best.why.length ? '<span class="mb-why">' + best.why.map(w=>'<i>' + esc(w) + '</i>').join('') + '</span>' : '') + '</span></div>' : '') +
+      '<div class="mb-acts">' +
+        (best ? '<button class="chip gold" data-mby="' + esc(t.id) + '" data-mbp="' + esc(best.p.id) + '">Yes, link it</button>' : '') +
+        '<button class="chip" data-mbpick="' + esc(t.id) + '">' + (best ? 'Pick another' : 'Pick the purchase') + '</button>' +
+        '<button class="chip" data-mbno="' + esc(t.id) + '">Not money back</button></div></div>';
+  }).join('');
+}
+function ciBackWire(main, skip){
+  const body = document.getElementById('ci-body');
+  const again = ()=>{ if(ciOpen && ciCur === 'back') ciRender(false); };
+  body.querySelectorAll('[data-mby]').forEach(b=> b.onclick = ()=>{ mbLink(b.dataset.mby, b.dataset.mbp); again(); });
+  body.querySelectorAll('[data-mbpick]').forEach(b=> b.onclick = ()=> openMoneyBack(b.dataset.mbpick, again));
+  body.querySelectorAll('[data-mbno]').forEach(b=> b.onclick = ()=>{ mbNotBack(b.dataset.mbno); again(); });
+  const left = ciBackList().length;
+  main.textContent = left ? 'The rest is just money in' : 'Next';
+  main.onclick = ()=>{
+    // Moving on means the rest is ordinary money in: stop asking about them.
+    if(left){ ciBackList().forEach(t=>{ txns = txns.map(x=> x.id === t.id ? {...x, backNo:true} : x); }); save(K.txns, txns); }
+    ciNext();
+  };
+  ciSkipTo(skip, 'Skip this step', 'back');
+}
+
+// A deleted purchase takes its links with it, so the money in counts as money in again.
+function mbForget(list, goneId){
+  return list.map(t=> t.backFor === goneId ? (n=>{ delete n.backFor; return n; })({...t}) : t);
+}
+CI_VIEWS.back = {html: ciBackHTML, wire: ciBackWire};
 
 // ============================================================
 // Wiring

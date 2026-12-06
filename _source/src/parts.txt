@@ -35,5 +35,6 @@ js/36-v58-add-and-edit-everywhere-inve.js
 js/37-v59-edit-what-you-hold-one-place.js
 js/37b-payday-calendar-pots.js
 js/37c-pull-refresh.js
+js/37d-money-back.js
 js/38-wiring.js
 html/99-end.html

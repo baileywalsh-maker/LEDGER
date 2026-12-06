@@ -117,7 +117,8 @@ balances, to a private repo only Bailey and Muse can see.
    change Bailey asked for. Never add keys that are not in the file already —
    no `settings`, no `prices`, no `carry`, no `rollback`, no token.
 3. To **add a transaction**, first check it is not already there: a
-   transaction is a duplicate when another one has the same
+   transaction is a duplicate when it has the same bank id as another (v73: the
+   `TransferWise ID: ...` in its `note`), or, with no bank id, when another one has the same
    `date|amount.toFixed(2)|desc (lowercase, spaces removed, first 24 chars)|acct`.
    If it matches, do not add it — tell Bailey it is already in Ledger.
    Otherwise append:
@@ -126,6 +127,8 @@ balances, to a private repo only Bailey and Muse can see.
       "toAcct": "<for a transfer, the other account id, else null>",
       "desc": "<Bailey's words>", "cat": "<an existing category id, or null>",
       "upd": <now ms> }`.
+   v73: a money in may also carry `"backFor": "<id of a dir:out transaction>"` (it pays that
+   purchase back) or `"backNo": true` (Bailey said it is not money back). Both optional.
    Use `uid()` style ids: `Date.now().toString(36) + random 5 chars` — never
    reuse an id. If the category or account is unclear, ask Bailey — do not
    invent a category id or an account id. Amounts are pounds, always positive;

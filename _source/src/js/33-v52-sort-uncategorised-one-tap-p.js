@@ -8,7 +8,7 @@
 function sortKey(t){
   return merchantKey(t.desc) || merchantKey(t.note) || String(t.desc||'').toLowerCase().slice(0,18) || 'unlabelled';
 }
-function needsCat(t){ return !!t && !t.cat && t.dir !== 'transfer'; }
+function needsCat(t){ return !!t && !t.cat && !t.backFor && t.dir !== 'transfer'; }
 function needsAttention(t){ return needsCat(t) || needsMemo(t); }
 function uncatList(){
   return txns.filter(needsAttention).sort((a,b)=> String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));

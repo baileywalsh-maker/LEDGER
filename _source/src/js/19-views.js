@@ -689,11 +689,18 @@ function txnRowInner(t){
     sub = acc+' → '+acctById(t.toAcct).name+(t.memo ? ' · '+t.memo : ' · not spending');
     dot = '<span class="cdot hollow"></span>';
   } else if(t.dir==='in'){
-    right = '<span class="in">+'+money(t.amount)+'</span>';
-    sub = catById(t.cat).name+(t.memo ? ' · '+t.memo : '')+' · '+acc;
+    // v73: money back is not income: say what it paid back, quieter figure
+    const P = pairing(), lp = linkTarget(t);
+    const isBack = !!P.used[t.id];
+    right = '<span class="'+(isBack ? 'backamt' : 'in')+'">+'+money(t.amount)+'</span>';
+    sub = lp ? 'Pays back '+String(lp.desc||'').split(' · ')[0]
+        : isBack ? 'Refund · comes off what you spent'
+        : catById(t.cat).name+(t.memo ? ' · '+t.memo : '')+' · '+acc;
     dot = '<span class="cdot" style="background:'+esc(catById(t.cat).colour||'var(--in)')+'"></span>';
   } else {
-    right = '<span class="out">−'+money(t.amount)+'</span>';
+    const back = pairing().off[t.id] || 0;
+    right = '<span class="out">−'+money(t.amount)+'</span>'+
+      (back > 0.005 ? '<span class="backtag">you paid '+money(Math.max(0, t.amount - back))+'</span>' : '');
     sub = (t.cat ? catById(t.cat).name+(t.memo ? ' · '+t.memo : needsMemo(t) ? ' · needs a note' : '') : 'Needs a category')+' · '+acc;
     dot = t.cat ? '<span class="cdot" style="background:'+esc(catById(t.cat).colour||'var(--text3)')+'"></span>'
                 : '<span class="cdot none"></span>';
@@ -713,7 +720,7 @@ function wireTxnRows(){
   });
   document.querySelectorAll('[data-deltxn]').forEach(b=>{
     b.onclick = ()=>{
-      txns = txns.filter(t=>t.id!==b.dataset.deltxn);
+      txns = mbForget(txns.filter(t=>t.id!==b.dataset.deltxn), b.dataset.deltxn);
       save(K.txns, txns);
       openSwipe = null;
       render();
