@@ -231,6 +231,8 @@ document.getElementById('t-save').onclick = ()=>{
   }
   if(editingTxn){
     const was = txns.find(t=>t.id===editingTxn);
+    // v75: no longer Investing (or now money in): the buy made from it goes.
+    if(was && was.cat === 'invested' && (rec.cat !== 'invested' || rec.dir !== 'out')){ try{ ibForget(editingTxn); }catch(e){} rec.investTrade = undefined; }
     txns = txns.map(t=> t.id===editingTxn ? {...t, ...rec} : t);
     // If you corrected the category on an imported row, offer to remember it so
     // the same merchant files itself next month.
@@ -291,6 +293,7 @@ function offerRule(desc, cat){
 }
 document.getElementById('t-delete').onclick = ()=>{
   if(!editingTxn) return;
+  try{ ibForget(editingTxn); }catch(e){}
   txns = mbForget(txns.filter(t=>t.id!==editingTxn), editingTxn);
   save(K.txns, txns);
   closeSheet('txn-backdrop');

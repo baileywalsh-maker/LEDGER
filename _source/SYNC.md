@@ -131,6 +131,8 @@ balances, to a private repo only Bailey and Muse can see.
    purchase back) or `"backNo": true` (Bailey said it is not money back). Both optional.
    v74: an Investing out may carry `"investCat": "<investment category id>"` (where it shows in
    Assets) and `"investTrade": "<trade id>"` or `"none"` (force or stop its match). Optional.
+   v75: a buy made from a bank payment is a normal `invest.trades` entry with `src:"bank"` and
+   `bankTxn:"<payment id>"`; a Coinbase import replaces it with the exact buy.
    Use `uid()` style ids: `Date.now().toString(36) + random 5 chars` — never
    reuse an id. If the category or account is unclear, ask Bailey — do not
    invent a category id or an account id. Amounts are pounds, always positive;

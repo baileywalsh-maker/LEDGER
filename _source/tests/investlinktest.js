@@ -15,7 +15,13 @@ const near = (a, b) => Math.abs(a - b) < 0.02;
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
-  await pg.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname !== 'localhost') return r.abort();
+  await pg.route('**/*', r => { const u = new URL(r.request().url());
+    // Coinbase daily candles: [time, low, high, open, close, volume]. BTC was 60k-64k, closed 62k.
+    if (u.hostname === 'api.exchange.coinbase.com' && /BTC-GBP\/candles/.test(u.pathname)) {
+      const day = u.searchParams.get('start').slice(0, 10); const t = Date.parse(day + 'T00:00:00Z') / 1000;
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([[t, 60000, 64000, 61000, 62000, 10]]) });
+    }
+    if (u.hostname !== 'localhost') return r.abort();
     if (u.pathname === '/') return r.fulfill({ body: html0, contentType: 'text/html' });
     const f = path.join(APP, u.pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
   await pg.goto('http://localhost/');
@@ -74,15 +80,47 @@ const near = (a, b) => Math.abs(a - b) < 0.02;
   // ---------- screens ----------
   const shot = async name => { await q(() => hideToast()); await pg.waitForTimeout(250); await pg.screenshot({ path: path.join(SHOTS, name) }); };
   await q(() => openTxn('iv-wait')); await pg.waitForTimeout(500);
-  ok(await q(() => !document.getElementById('t-inv').hidden && /Goes to Crypto/.test(document.getElementById('t-inv').textContent) && /Waiting.*counted at/.test(document.getElementById('t-inv').textContent)), 'An Investing payment shows "In Assets · Goes to Crypto" and its state');
-  await q(() => document.getElementById('t-inv').scrollIntoView({block:'center'})); await shot('v74-txn.png');
+  ok(await q(() => !document.getElementById('t-inv').hidden && /Goes to Crypto/.test(document.getElementById('t-inv').textContent) && /What did you buy/.test(document.getElementById('t-inv').textContent)), 'An Investing payment asks "What did you buy?" in Crypto');
+  ok(await q(() => !!document.querySelector('#t-inv [data-ibsym="BTC"]') && !!document.querySelector('#t-inv [data-ibsym="ETH"]')), 'It offers your coins (BTC, ETH) and Other');
   await q(() => document.querySelector('#t-inv [data-ibcat="stocks"]').click()); await pg.waitForTimeout(300);
   ok(await q(() => txns.find(t => t.id === 'iv-wait').investCat === 'stocks' && /Goes to Stocks/.test(document.getElementById('t-inv').textContent)), 'Tapping a category chip moves it');
   await q(() => document.querySelector('#t-inv [data-ibcat="crypto"]').click()); await pg.waitForTimeout(300);
+  const before = await q(() => { const p = invCategory('crypto').P.BTC; return {qty: p.qty, cost: p.cost}; });
+  await q(() => document.querySelector('#t-inv [data-ibsym="BTC"]').click()); await pg.waitForTimeout(900);
+  const qv = await q(() => Number(document.getElementById('ib-qty').value));
+  ok(Math.abs(qv - 125 / 62000) < 1e-6, 'It finds BTC\'s Coinbase price that day (£62,000) and works out the amount: 125 ÷ 62,000');
+  ok(await q(() => /BTC was £62,000/.test(document.getElementById('t-inv').textContent)), 'and says the price it used');
+  await shot('v75-pick.png');
+  await q(() => document.getElementById('ib-add').click()); await pg.waitForTimeout(500);
+  const made = await q(() => { const tr = invest.trades.find(x => x.bankTxn === 'iv-wait'); const t = txns.find(x => x.id === 'iv-wait');
+    return tr && {kind: tr.kind, sym: tr.sym, qty: tr.qty, gbp: tr.gbp, src: tr.src, linked: t.investTrade === tr.id, st: bankInvestLinks().byTxn['iv-wait'].status}; });
+  ok(made && made.kind === 'buy' && made.sym === 'BTC' && made.src === 'bank' && near(made.gbp, 125) && made.linked, 'It adds an "I bought more" BTC entry for £125, linked to the payment');
+  const wNow = await q(() => invCategory('crypto').waiting);
+  ok(made && made.st === 'matched' && near(wNow, 0), 'Nothing is waiting any more');
+  const afterB = await q(() => { const p = invCategory('crypto').P.BTC; return {qty: p.qty, cost: p.cost}; });
+  ok(Math.abs(afterB.qty - before.qty - 125/62000) < 1e-9 && near(afterB.cost - before.cost, 125), 'Your BTC holding and cost both grow, so the average buy price updates');
+  ok(await q(() => /Bought 0\.002016 BTC at £62,000/.test(document.getElementById('t-inv').textContent)), 'The payment now says "Bought 0.002016 BTC at £62,000 each"');
+  await shot('v75-bought.png');
+  // Change puts it back.
+  await q(() => document.getElementById('ib-change').click()); await pg.waitForTimeout(300);
+  ok(await q(() => !invest.trades.some(x => x.bankTxn === 'iv-wait') && bankInvestLinks().byTxn['iv-wait'].status === 'waiting'), '"Change" removes the buy and asks again');
+  await q(() => ibAddBuy(txns.find(x => x.id === 'iv-wait'), 'crypto', 'BTC', 125/62000, 62000, false));
+  // A Coinbase file later brings the exact buy: it replaces ours, never both.
+  const sw = await q(() => { const d = txns.find(x => x.id === 'iv-wait').date;
+    const c = {id: 'tr-exact', ext: 'cb:exact', src: 'coinbase', cat: 'crypto', date: d, sym: 'BTC', kind: 'buy', qty: 0.00195, gbp: 120.4, fee: 4.6, price: 61744, fromBank: true};
+    invest.trades.push(c); const n = absorbBankBuys([c]); saveInvest();
+    return {n, left: invest.trades.some(x => x.bankTxn === 'iv-wait'), link: txns.find(x => x.id === 'iv-wait').investTrade, st: bankInvestLinks().byTxn['iv-wait'].status}; });
+  ok(sw.n === 1 && !sw.left && sw.link === 'tr-exact' && sw.st === 'matched', 'A Coinbase import swaps the bank buy for the exact one, and the payment points at it');
+  // Deleting the payment takes a bank buy with it.
+  await q(() => { invest.trades = invest.trades.filter(x => x.id !== 'tr-exact'); saveInvest(); txns = txns.map(t => t.id === 'iv-wait' ? (n => { delete n.investTrade; return n; })({...t}) : t); save(K.txns, txns);
+    ibAddBuy(txns.find(x => x.id === 'iv-chk'), 'crypto', 'ETH', 0.02, 2000, false); });
+  await q(() => { document.querySelectorAll('.backdrop').forEach(b => b.classList.remove('open')); openTxn('iv-chk'); document.getElementById('t-delete').click(); });
+  ok(await q(() => !invest.trades.some(x => x.bankTxn === 'iv-chk')), 'Deleting the payment removes the buy made from it');
+  await q(() => { document.querySelectorAll('.backdrop').forEach(b => b.classList.remove('open')); hideToast(); openTxn('iv-wait'); }); await pg.waitForTimeout(400);
   await q(() => document.getElementById('t-inv-open').click()); await pg.waitForTimeout(1200);
   ok(await q(() => invOpen && /From your bank/.test(document.getElementById('inv-body').textContent)), '"Open" goes to the Crypto page, which lists "From your bank"');
   ok(await q(() => /waiting to be matched/.test(document.getElementById('inv-body').textContent)), 'The page says how much is waiting');
-  ok(await q(() => document.querySelectorAll('#inv-body [data-ibtxn]').length === 4), 'All four Crypto payments are listed with their state');
+  ok(await q(() => document.querySelectorAll('#inv-body [data-ibtxn]').length === 3), 'Every Crypto payment is listed with its state');
   await q(() => document.querySelector('#inv-body [data-ibtxn]').scrollIntoView({block:'center'})); await shot('v74-assets.png');
   await q(() => { document.querySelector('#inv-body [data-ibtxn="iv-cb"]').click(); }); await pg.waitForTimeout(500);
   ok(await q(() => document.getElementById('txn-backdrop').classList.contains('open') && /Matched: BTC buy/.test(document.getElementById('t-inv').textContent)), 'Tapping one opens it: "Matched: BTC buy"');

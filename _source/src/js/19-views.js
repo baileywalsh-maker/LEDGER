@@ -722,6 +722,7 @@ function wireTxnRows(){
   });
   document.querySelectorAll('[data-deltxn]').forEach(b=>{
     b.onclick = ()=>{
+      try{ ibForget(b.dataset.deltxn); }catch(e){}
       txns = mbForget(txns.filter(t=>t.id!==b.dataset.deltxn), b.dataset.deltxn);
       save(K.txns, txns);
       openSwipe = null;

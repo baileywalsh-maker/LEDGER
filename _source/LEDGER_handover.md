@@ -341,3 +341,22 @@ Current version is **v56**. Everything above still holds; this is what changed.
 - Real data check (private): two November payments matched hand-added buys, one was covered by
   that day's holdings check, two December payments were missing from Assets and now wait there.
 - Tests: new `investlinktest.js` (21). Full: 257 browser + 39 sync + 20 cloud + 8 privacy.
+
+## v75 (6 Dec 2026): an Investing payment becomes a real buy
+
+- Bailey: "if it's a buy I select the asset and it adds an 'I bought more' and checks the
+  Coinbase price at the time". In the payment's "In Assets" panel: category chips, then coin
+  chips (what you hold + BTC/ETH/SOL, plus Other). Picking one fetches that day's Coinbase price
+  (`coinPriceOn`: `SYM-GBP` daily candle, (low+high+close)/3; else Ledger's USD history × rate;
+  else today's price flagged `priceGuess`, fixed by `fixBankBuyPrices` when online). Amount =
+  paid ÷ price, editable (check against the Coinbase app). "Add as I bought more" writes a real
+  trade: `src:'bank'`, `bankTxn` (payment id), `ext:'bank:<id>'`, kind `buy`, `gbp` = what was
+  paid, `price` = gbp/qty, `dayPrice`, `fromBank:true`. The payment gets `investTrade`. Average
+  buy price, holdings and charts all use it like any buy.
+- Never doubled: a buy made from one payment can't match another; deleting or re-filing the
+  payment removes it (`ibForget`); "Change" removes it and asks again; a Coinbase import replaces
+  it with the exact buy when coin, date (±4 days) and money (±£2 or 6%) agree (`absorbBankBuys`,
+  toast says how many were swapped) and the payment points at the exact one.
+- Assets: "From your bank" rows say "Tap to pick what you bought"; category cards show
+  "N from your bank to sort". Shares categories ask for the amount (no price feed).
+- Tests: investlinktest.js now 31. Full: 267 browser + 39 sync + 20 cloud + 8 privacy.

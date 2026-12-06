@@ -1730,6 +1730,17 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   [data-ibtxn]{text-align:left; width:100%;}
   [data-ibtxn] .tx-text{min-width:0;}
   [data-ibtxn] .d1,[data-ibtxn] .d2{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  /* ---- v75: buy from a bank payment ---- */
+  .ib-panel .mb-txt{gap:0;}
+  .ib-syms{margin-top:10px;}
+  .ib-syms .chip{font-family:var(--display); font-weight:700; letter-spacing:0.02em;}
+  .ib-calc{display:block; font-size:12.5px; color:var(--text); margin-top:12px; line-height:1.45;}
+  .ib-calc.err{color:var(--out);}
+  .ib-qty{display:flex; align-items:center; gap:10px; margin-top:8px;}
+  .ib-qty input{margin:0; flex:1; font-family:var(--display); font-size:17px;}
+  .ib-qty b{font-family:var(--display); color:var(--brass); font-size:14px;}
+  .btn.ib-add{height:46px; margin-top:12px; font-size:15px; border-radius:14px;}
+  .ib-panel{align-items:flex-start;} .ib-panel .mb-ico{margin-top:2px;}
 
 </style>
 
@@ -5163,6 +5174,7 @@ function wireTxnRows(){
   });
   document.querySelectorAll('[data-deltxn]').forEach(b=>{
     b.onclick = ()=>{
+      try{ ibForget(b.dataset.deltxn); }catch(e){}
       txns = mbForget(txns.filter(t=>t.id!==b.dataset.deltxn), b.dataset.deltxn);
       save(K.txns, txns);
       openSwipe = null;
@@ -6246,6 +6258,8 @@ document.getElementById('t-save').onclick = ()=>{
   }
   if(editingTxn){
     const was = txns.find(t=>t.id===editingTxn);
+    // v75: no longer Investing (or now money in): the buy made from it goes.
+    if(was && was.cat === 'invested' && (rec.cat !== 'invested' || rec.dir !== 'out')){ try{ ibForget(editingTxn); }catch(e){} rec.investTrade = undefined; }
     txns = txns.map(t=> t.id===editingTxn ? {...t, ...rec} : t);
     // If you corrected the category on an imported row, offer to remember it so
     // the same merchant files itself next month.
@@ -6306,6 +6320,7 @@ function offerRule(desc, cat){
 }
 document.getElementById('t-delete').onclick = ()=>{
   if(!editingTxn) return;
+  try{ ibForget(editingTxn); }catch(e){}
   txns = mbForget(txns.filter(t=>t.id!==editingTxn), editingTxn);
   save(K.txns, txns);
   closeSheet('txn-backdrop');
@@ -11207,8 +11222,11 @@ async function importCoinbase(text){
       fromBank: !!r.fromBank, note:r.note, fxGuess: noRates && !usdGbpOn(r.date) ? 1 : 0});
   }
   sortTrades();
+  // v75: exact buys replace the ones made from your bank payments.
+  const added = invest.trades.filter(t=> fresh.some(r=> r.ext === t.ext));
+  const swapped = typeof absorbBankBuys === 'function' ? absorbBankBuys(added) : 0;
   saveInvest();
-  return {added: fresh.length, skipped: rows.length - fresh.length, guessed: noRates ? fresh.length : 0};
+  return {added: fresh.length, skipped: rows.length - fresh.length, guessed: noRates ? fresh.length : 0, swapped};
 }
 // Puts the right pounds figure on anything imported while offline.
 function fixGuessedRates(){
@@ -11418,6 +11436,7 @@ async function refreshInvPrices(){
     }catch(e){}
   }
   if(changed){ saveInvest(); render(); if(invOpen) invDraw(); }
+  try{ if(typeof fixBankBuyPrices === 'function') fixBankBuyPrices(); }catch(e){}
 }
 // The days each coin was actually held - no point fetching the rest.
 function heldRanges(){
@@ -11553,6 +11572,7 @@ function renderInvCards(){
         '<i class="ti ti-chevron-right" aria-hidden="true"></i></div>'+
       (any ? '<div class="inv-cv fig">'+money0(S.value)+'</div>'+
         '<div class="inv-cs"><b class="'+tone(S.total)+'">'+signed(S.total)+'</b> all time'+(S.totalPct!==null?' · '+pctTxt(S.totalPct):'')+'</div>'+
+        (S.waiting > 0.005 ? '<div class="inv-cs ib-hero">'+(bankInvestLinks().waiting[cat]||[]).length+' from your bank to sort</div>' : '')+
         '<div class="inv-spark">'+invChartSVG(ser, {h:44, colour: C.type==='crypto' ? '#d9b44a' : '#8fd3ff', label:C.name+' over the last year'})+'</div>'+
         '<div class="inv-alloc">'+S.held.map(p=> '<i style="flex:'+Math.max(p.value,0.0001)+';background:'+symColour(p.sym)+'"></i>').join('')+'</div>'
       : '<div class="inv-cs">'+(C.type==='crypto' ? 'Import your Coinbase history, or add what you hold by hand.' : 'Import a file from your broker, or add what you hold by hand.')+'</div>')+
@@ -11720,7 +11740,8 @@ async function runCoinbaseImport(text){
   settings.lastInvImport = todayYMD(); save(K.settings, settings);
   render(); if(invOpen) invDraw();
   if(typeof ciOpen !== 'undefined' && ciOpen && typeof ciRefresh === 'function') ciRefresh();
-  showToast(r.added ? r.added+' new entr'+(r.added===1?'y':'ies')+' added' : 'Nothing new - you are up to date');
+  showToast((r.added ? r.added+' new entr'+(r.added===1?'y':'ies')+' added' : 'Nothing new - you are up to date')+
+    (r.swapped ? ' · '+r.swapped+' bank buy'+(r.swapped===1?'':'s')+' swapped for the exact one' : ''));
   if(r.added){ sfx('typewriter'); fetchInvHistory(); }
   return r;
 }
@@ -12549,7 +12570,7 @@ document.getElementById('s-cal').addEventListener('click', e=>{ if(e.target.clos
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 74;
+const APP_VERSION = 75;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 
@@ -13003,7 +13024,7 @@ function bankInvestLinks(){
   for(const t of list){
     const cat = bankInvestCat(t);
     if(!cat){ byTxn[t.id] = {cat:null, status:'nocat'}; continue; }
-    const cands = pool[cat] || (pool[cat] = invMoneyInTrades(cat));
+    const cands = (pool[cat] || (pool[cat] = invMoneyInTrades(cat))).filter(tr=> !tr.bankTxn || tr.bankTxn === t.id);
     // Your own choice first.
     let best = null;
     if(t.investTrade === 'none'){ best = null; }
@@ -13045,10 +13066,11 @@ function invLinkLine(t){
   if(!L) return '';
   if(L.status === 'matched'){
     const tr = L.trade;
+    if(tr.src === 'bank') return 'Bought ' + fmtQty(tr.qty) + ' ' + tr.sym + ' at ' + money(tr.price) + ' each';
     return 'Matched: ' + (tr.kind === 'deposit' ? 'deposit' : (tr.kind === 'buy' ? tr.sym + ' buy' : tr.kind)) + ', ' + fmtDay(tr.date);
   }
   if(L.status === 'checked') return 'In your ' + fmtDay(L.on) + ' holdings check';
-  if(L.status === 'waiting') return 'Waiting to be matched';
+  if(L.status === 'waiting') return 'Tap to pick what you bought';
   return 'Add an investment category to show it in Assets';
 }
 
@@ -13068,11 +13090,60 @@ function invBankHTML(cat){
         '<div class="d2">' + esc(invLinkLine(t)) + '</div></div></div>' +
         '<div class="amtcol"><b class="fig">' + money(t.amount) + '</b><span class="sub">' + esc(fmtDay(t.date)) + '</span></div></button>';
     }).join('') + '</div>' +
-    (w > 0.005 ? '<p class="note" style="margin:8px 4px 0;">Waiting money counts at what you paid, so your net worth stays right. It turns into the real holding when you import your ' + (isCryptoCat(cat) ? 'Coinbase' : 'broker') + ' file or check your holdings on Sunday.</p>' : '') +
+    (w > 0.005 ? '<p class="note" style="margin:8px 4px 0;">Waiting money counts at what you paid, so your net worth stays right. Tap one to pick what you bought: it becomes an \u201cI bought more\u201d entry at that day\u2019s price.</p>' : '') +
     '</div>';
 }
 
 // ---------- on the transaction ----------
+// v75: an Investing payment becomes a real buy. Pick the coin, Ledger finds its
+// Coinbase price on that day, works out roughly how much you got (you can type
+// the exact amount from your Coinbase app) and adds an "I bought more" entry.
+// A Coinbase file imported later replaces it with the exact buy (see
+// absorbBankBuys), so it is never counted twice.
+const INV_COMMON = {crypto: ['BTC','ETH','SOL'], shares: []};
+let ibPick = null;   // {txnId, cat, sym, price, src, qty, busy, err}
+function ibSymbols(cat){
+  const S = invCategory(cat);
+  const held = S.held.map(p=>p.sym);
+  const common = INV_COMMON[invCatInfo(cat).type] || [];
+  return held.concat(common.filter(x=> !held.includes(x))).filter(x=> !STABLE[x]).slice(0, 8);
+}
+async function coinPriceOn(sym, day){
+  // 1. Coinbase's own pound price for that day.
+  try{
+    const rows = await fetchJSON('https://api.exchange.coinbase.com/products/' + sym + '-GBP/candles?granularity=86400&start=' + day + 'T00:00:00Z&end=' + day + 'T23:59:59Z', 8000);
+    const r = Array.isArray(rows) && rows.find(x=> Array.isArray(x) && ymd(new Date(x[0]*1000)) === day);
+    if(r && r[4] > 0) return {gbp: (Number(r[1]) + Number(r[2]) + Number(r[4])) / 3, src: 'day'};
+  }catch(e){}
+  // 2. Dollar history Ledger already keeps, times that day's rate.
+  const dp = dayPrice('crypto', sym, day);
+  if(dp > 0) return {gbp: dp, src: 'day'};
+  // 3. Today's price, flagged so it is put right when Ledger is next online.
+  const lp = livePrice('crypto', sym) || invPrice('crypto', sym, invCategory('crypto').P[sym]);
+  return lp > 0 ? {gbp: lp, src: 'guess'} : null;
+}
+function ibBankTrade(t){ return invest.trades.find(tr=> tr.bankTxn === t.id) || null; }
+function ibAddBuy(t, cat, sym, qty, price, guess){
+  snapshot('Bought ' + sym + ' from your bank');
+  const tr = {id: uid(), ext: 'bank:' + t.id, src: 'bank', bankTxn: t.id, cat, sym, kind: 'buy', date: t.date, ts: t.date + ' 12:00:00',
+    qty, gbp: t.amount, fee: 0, price: t.amount / qty, dayPrice: price, fromBank: true,
+    note: 'From your bank: ' + String(t.desc||'').split(' · ')[0], priceGuess: guess ? 1 : 0};
+  invest.trades.push(tr); sortTrades(); saveInvest();
+  txns = txns.map(x=> x.id === t.id ? {...x, investCat: cat, investTrade: tr.id} : x);
+  save(K.txns, txns);
+  sfx('arcade'); buzz();
+  showToast('Added to ' + esc(invCatInfo(cat).name) + ': <b>' + fmtQty(qty) + ' ' + esc(sym) + '</b>', ()=>{ ibRemoveBuy(t.id); render(); });
+  render();
+}
+function ibRemoveBuy(txnId){
+  const had = invest.trades.some(tr=> tr.bankTxn === txnId);
+  if(had){ invest.trades = invest.trades.filter(tr=> tr.bankTxn !== txnId); saveInvest(); }
+  txns = txns.map(x=> x.id === txnId && x.investTrade ? (n=>{ delete n.investTrade; return n; })({...x}) : x);
+  save(K.txns, txns);
+}
+// Someone deleted or re-filed the payment: its buy goes with it.
+function ibForget(txnId){ if(invest.trades.some(tr=> tr.bankTxn === txnId)){ invest.trades = invest.trades.filter(tr=> tr.bankTxn !== txnId); saveInvest(); } }
+
 function renderTxnInvest(t){
   const box = document.getElementById('t-inv');
   if(!box) return;
@@ -13080,21 +13151,106 @@ function renderTxnInvest(t){
   const isInv = t ? (t.dir === 'out' && (sel ? sel.value : t.cat) === 'invested') : false;
   if(!isInv || !invCatIds().length){ box.innerHTML = ''; box.hidden = true; return; }
   const cur = bankInvestCat(t);
-  const L = t.id ? bankInvestLinks().byTxn[t.id] : null;
-  box.innerHTML = '<div class="mb-panel on"><div class="mb-ico">' + INV_ICON + '</div><div class="mb-txt">' +
-      '<span class="mb-k">In Assets</span><span class="mb-nm">Goes to ' + esc(invCatInfo(cur).name) + '</span>' +
-      '<span class="mb-sub">' + esc(L ? invLinkLine(t) + (L.status === 'waiting' ? ', counted at ' + money(t.amount) + ' for now' : '') : 'Shows in Assets once saved') + '</span>' +
-      '<span class="ib-chips">' + invCatIds().map(id=> '<button type="button" class="chip' + (id === cur ? ' on' : '') + '" data-ibcat="' + esc(id) + '">' + esc(invCatInfo(id).name) + '</button>').join('') + '</span></div>' +
-      (t.id ? '<div class="mb-btns"><button type="button" class="chip" id="t-inv-open">Open</button></div>' : '') + '</div>';
+  const saved = !!(t.id && txns.some(x=>x.id===t.id && x.cat==='invested'));
+  const L = saved ? bankInvestLinks().byTxn[t.id] : null;
+  const mine = saved ? ibBankTrade(t) : null;
+  const catChips = '<span class="ib-chips">' + invCatIds().map(id=> '<button type="button" class="chip' + (id === cur ? ' on' : '') + '" data-ibcat="' + esc(id) + '">' + esc(invCatInfo(id).name) + '</button>').join('') + '</span>';
+  let body = '';
+  if(!saved){
+    body = '<span class="mb-sub">Save it, then pick what you bought.</span>' + catChips;
+  } else if(L && L.status === 'matched' && !mine){
+    body = '<span class="mb-sub">' + esc(invLinkLine(t)) + '. Already in Assets.</span>' + catChips;
+  } else if(mine){
+    body = '<span class="mb-sub">' + esc(invLinkLine(t)) + (mine.priceGuess ? ' (today\'s price for now, fixed when online)' : '') + '</span>' +
+      '<span class="ib-chips"><button type="button" class="chip" id="ib-change">Change</button></span>';
+  } else {
+    const P = ibPick && ibPick.txnId === t.id && ibPick.cat === cur ? ibPick : null;
+    const isCrypto = isCryptoCat(cur);
+    body = (L && L.status === 'checked' ? '<span class="mb-sub">' + esc(invLinkLine(t)) + '. Add it as a buy anyway if you like.</span>' : '<span class="mb-sub">What did you buy?</span>') + catChips +
+      '<span class="ib-chips ib-syms">' + ibSymbols(cur).map(x=> '<button type="button" class="chip' + (P && P.sym === x ? ' on' : '') + '" data-ibsym="' + esc(x) + '">' + esc(x) + '</button>').join('') +
+      '<button type="button" class="chip" data-ibsym="__other">Other…</button></span>';
+    if(P && P.sym){
+      if(P.busy) body += '<span class="ib-calc">Finding the ' + esc(P.sym) + ' price on ' + esc(fmtDay(t.date)) + '…</span>';
+      else if(P.err) body += '<span class="ib-calc err">' + esc(P.err) + '</span>';
+      if(!P.busy && (P.price > 0 || !isCrypto)){
+        body += '<span class="ib-calc">' + (P.price > 0 ? esc(P.sym + ' was ' + money(P.price) + (P.src === 'guess' ? ' (today\'s price: offline)' : ' on ' + fmtDay(t.date))) + '. ' : '') + 'How many did you get?</span>' +
+          '<span class="ib-qty"><input type="number" id="ib-qty" inputmode="decimal" step="any" value="' + (P.qty ? +Number(P.qty).toPrecision(6) : '') + '" placeholder="Amount of ' + esc(P.sym) + '"><b>' + esc(P.sym) + '</b></span>' +
+          '<span class="mb-sub">' + (isCrypto ? 'Worked out from what you paid. Check it against your Coinbase app if you like.' : 'From your broker app.') + '</span>' +
+          '<button type="button" class="btn ib-add" id="ib-add">Add as “I bought more”</button>';
+      }
+    }
+  }
+  box.innerHTML = '<div class="mb-panel on ib-panel"><div class="mb-ico">' + INV_ICON + '</div><div class="mb-txt">' +
+      '<span class="mb-k">In Assets</span><span class="mb-nm">Goes to ' + esc(invCatInfo(cur).name) + '</span>' + body + '</div>' +
+      (saved ? '<div class="mb-btns"><button type="button" class="chip" id="t-inv-open">Open</button></div>' : '') + '</div>';
   box.hidden = false;
+  const again = ()=> renderTxnInvest(txns.find(x=>x.id===t.id) || t);
   box.querySelectorAll('[data-ibcat]').forEach(b=> b.onclick = ()=>{
-    if(!t.id){ pendingInvestCat = b.dataset.ibcat; t.investCat = b.dataset.ibcat; renderTxnInvest(t); return; }
+    if(!saved){ pendingInvestCat = b.dataset.ibcat; t.investCat = b.dataset.ibcat; renderTxnInvest(t); return; }
     txns = txns.map(x=> x.id === t.id ? {...x, investCat: b.dataset.ibcat} : x);
-    save(K.txns, txns); render();
-    renderTxnInvest(txns.find(x=>x.id===t.id));
+    save(K.txns, txns); render(); ibPick = null; again();
   });
+  box.querySelectorAll('[data-ibsym]').forEach(b=> b.onclick = async ()=>{
+    let sym = b.dataset.ibsym;
+    if(sym === '__other'){ sym = (prompt(isCryptoCat(cur) ? 'Which coin? (its code, e.g. ADA)' : 'Which holding? (its code)') || '').trim().toUpperCase().replace(/[^A-Z0-9.]/g,''); if(!sym) return; }
+    ibPick = {txnId: t.id, cat: cur, sym, busy: isCryptoCat(cur)};
+    again();
+    if(!isCryptoCat(cur)) return;
+    const r = await coinPriceOn(sym, t.date);
+    if(!ibPick || ibPick.txnId !== t.id || ibPick.sym !== sym) return;
+    ibPick.busy = false;
+    if(r){ ibPick.price = r.gbp; ibPick.src = r.src; ibPick.qty = t.amount / r.gbp; }
+    else ibPick.err = 'Could not get a price for ' + sym + '. Type how many you got instead.';
+    if(!r) ibPick.price = 0;
+    again();
+  });
+  const add = document.getElementById('ib-add');
+  if(add) add.onclick = ()=>{
+    const q = Number(document.getElementById('ib-qty').value);
+    if(!(q > 0)){ document.getElementById('ib-qty').focus(); return; }
+    const P = ibPick; ibPick = null;
+    // Left as worked out (the box only shows 6 digits): keep the exact figure.
+    const qq = (P.qty && Math.abs(q - P.qty) / P.qty < 1e-5) ? P.qty : q;
+    ibAddBuy(txns.find(x=>x.id===t.id), cur, P.sym, qq, P.price || t.amount / qq, P.src === 'guess');
+    again();
+  };
+  const ch = document.getElementById('ib-change');
+  if(ch) ch.onclick = ()=>{ ibRemoveBuy(t.id); render(); again(); };
   const o = document.getElementById('t-inv-open');
   if(o) o.onclick = ()=>{ closeSheet('txn-backdrop'); document.querySelector('[data-view=assets]').click(); setTimeout(()=>openInv(cur), 250); };
+}
+
+// A Coinbase file brings the exact buy: it replaces the one made from your bank
+// payment, and the payment now points at it. Same coin, within 4 days, about
+// the same money. Returns how many were swapped.
+function absorbBankBuys(fresh){
+  let n = 0;
+  const repoint = {};
+  for(const c of fresh){
+    if(c.kind !== 'buy' || !c.fromBank) continue;
+    const paid = (Number(c.gbp)||0) + (Number(c.fee)||0);
+    const bank = invest.trades.find(tr=> tr.src === 'bank' && tr.sym === c.sym && Math.abs(daysApart(tr.date, c.date)) <= INV_MATCH_DAYS &&
+      Math.abs(tr.gbp - paid) <= Math.max(2, tr.gbp * 0.06));
+    if(!bank) continue;
+    invest.trades = invest.trades.filter(tr=> tr !== bank);
+    repoint[bank.bankTxn] = c.id; n++;
+  }
+  if(n){
+    txns = txns.map(t=> repoint[t.id] ? {...t, investTrade: repoint[t.id]} : t);
+    save(K.txns, txns);
+  }
+  return n;
+}
+// Bought while offline at today's price: put the real day's price on it.
+async function fixBankBuyPrices(){
+  const todo = invest.trades.filter(tr=> tr.src === 'bank' && tr.priceGuess);
+  let n = 0;
+  for(const tr of todo){
+    const r = await coinPriceOn(tr.sym, tr.date);
+    if(r && r.src === 'day'){ tr.qty = tr.gbp / r.gbp; tr.price = r.gbp; tr.dayPrice = r.gbp; tr.priceGuess = 0; n++; }
+  }
+  if(n){ saveInvest(); render(); }
+  return n;
 }
 const INV_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M4 15l4-6 4 2 4-5 4 4"/></svg>';
 document.getElementById('t-cat').addEventListener('change', ()=>{

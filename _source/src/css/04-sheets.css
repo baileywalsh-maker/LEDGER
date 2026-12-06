@@ -89,3 +89,14 @@
   [data-ibtxn]{text-align:left; width:100%;}
   [data-ibtxn] .tx-text{min-width:0;}
   [data-ibtxn] .d1,[data-ibtxn] .d2{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  /* ---- v75: buy from a bank payment ---- */
+  .ib-panel .mb-txt{gap:0;}
+  .ib-syms{margin-top:10px;}
+  .ib-syms .chip{font-family:var(--display); font-weight:700; letter-spacing:0.02em;}
+  .ib-calc{display:block; font-size:12.5px; color:var(--text); margin-top:12px; line-height:1.45;}
+  .ib-calc.err{color:var(--out);}
+  .ib-qty{display:flex; align-items:center; gap:10px; margin-top:8px;}
+  .ib-qty input{margin:0; flex:1; font-family:var(--display); font-size:17px;}
+  .ib-qty b{font-family:var(--display); color:var(--brass); font-size:14px;}
+  .btn.ib-add{height:46px; margin-top:12px; font-size:15px; border-radius:14px;}
+  .ib-panel{align-items:flex-start;} .ib-panel .mb-ico{margin-top:2px;}

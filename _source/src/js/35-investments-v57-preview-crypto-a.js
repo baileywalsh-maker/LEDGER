@@ -126,8 +126,11 @@ async function importCoinbase(text){
       fromBank: !!r.fromBank, note:r.note, fxGuess: noRates && !usdGbpOn(r.date) ? 1 : 0});
   }
   sortTrades();
+  // v75: exact buys replace the ones made from your bank payments.
+  const added = invest.trades.filter(t=> fresh.some(r=> r.ext === t.ext));
+  const swapped = typeof absorbBankBuys === 'function' ? absorbBankBuys(added) : 0;
   saveInvest();
-  return {added: fresh.length, skipped: rows.length - fresh.length, guessed: noRates ? fresh.length : 0};
+  return {added: fresh.length, skipped: rows.length - fresh.length, guessed: noRates ? fresh.length : 0, swapped};
 }
 // Puts the right pounds figure on anything imported while offline.
 function fixGuessedRates(){
@@ -337,6 +340,7 @@ async function refreshInvPrices(){
     }catch(e){}
   }
   if(changed){ saveInvest(); render(); if(invOpen) invDraw(); }
+  try{ if(typeof fixBankBuyPrices === 'function') fixBankBuyPrices(); }catch(e){}
 }
 // The days each coin was actually held - no point fetching the rest.
 function heldRanges(){
@@ -472,6 +476,7 @@ function renderInvCards(){
         '<i class="ti ti-chevron-right" aria-hidden="true"></i></div>'+
       (any ? '<div class="inv-cv fig">'+money0(S.value)+'</div>'+
         '<div class="inv-cs"><b class="'+tone(S.total)+'">'+signed(S.total)+'</b> all time'+(S.totalPct!==null?' · '+pctTxt(S.totalPct):'')+'</div>'+
+        (S.waiting > 0.005 ? '<div class="inv-cs ib-hero">'+(bankInvestLinks().waiting[cat]||[]).length+' from your bank to sort</div>' : '')+
         '<div class="inv-spark">'+invChartSVG(ser, {h:44, colour: C.type==='crypto' ? '#d9b44a' : '#8fd3ff', label:C.name+' over the last year'})+'</div>'+
         '<div class="inv-alloc">'+S.held.map(p=> '<i style="flex:'+Math.max(p.value,0.0001)+';background:'+symColour(p.sym)+'"></i>').join('')+'</div>'
       : '<div class="inv-cs">'+(C.type==='crypto' ? 'Import your Coinbase history, or add what you hold by hand.' : 'Import a file from your broker, or add what you hold by hand.')+'</div>')+
@@ -639,7 +644,8 @@ async function runCoinbaseImport(text){
   settings.lastInvImport = todayYMD(); save(K.settings, settings);
   render(); if(invOpen) invDraw();
   if(typeof ciOpen !== 'undefined' && ciOpen && typeof ciRefresh === 'function') ciRefresh();
-  showToast(r.added ? r.added+' new entr'+(r.added===1?'y':'ies')+' added' : 'Nothing new - you are up to date');
+  showToast((r.added ? r.added+' new entr'+(r.added===1?'y':'ies')+' added' : 'Nothing new - you are up to date')+
+    (r.swapped ? ' · '+r.swapped+' bank buy'+(r.swapped===1?'':'s')+' swapped for the exact one' : ''));
   if(r.added){ sfx('typewriter'); fetchInvHistory(); }
   return r;
 }

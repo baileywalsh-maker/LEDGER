@@ -36,8 +36,8 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Parts added since the split: `js/12b-real-sounds.js` (v70), `js/32b-cloud-backup.js`,
   `js/37b-payday-calendar-pots.js` (v69), `js/37c-pull-refresh.js` (v72: holds `APP_VERSION`,
   which must match `sw.js` or build.js refuses), `js/37d-money-back.js` (v73: money back links,
-  the Sunday-to-Sunday check-in window `ciWindow()`), `js/37e-invest-links.js` (v74: Investing
-  payments shown in Assets: matched / checked / waiting).
+  the Sunday-to-Sunday check-in window `ciWindow()`), `js/37e-invest-links.js` (v74/v75: Investing
+  payments shown in Assets; pick the coin and it becomes a real buy at that day's price).
 
 ## Running the tests
 - Layout the browser tests expect (outside the repo): `app/` = this build, `app-previous/` =
@@ -50,7 +50,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Also `compacttest.js` (v68) and `featuretest.js` (v69) in the same layout. `cloudtest.js` runs
   from inside the repo like synctest.
 - `pulltest.js` (v72), `moneybacktest.js` (v73) and `investlinktest.js` (v74) in the browser layout.
-- v74 baseline: 257 browser checks (incl. 42 money back, 21 investing) + 39 sync + 20 cloud backup + 8 privacy, all passing.
+- v75 baseline: 267 browser checks (incl. 42 money back, 31 investing) + 39 sync + 20 cloud backup + 8 privacy, all passing.
   cloudtest can flake on timing (8s waits): rerun once before worrying.
 
 ## Keep Muse in step (APPS project rule: every change is expressed in the sync repo)
@@ -68,7 +68,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
 ## Gaps to know about (Nov 2026)
-- **Live version is v74** (pull down to refresh). The handover covers everything up to v74 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
+- **Live version is v75** (pull down to refresh). The handover covers everything up to v75 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
 - The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
 - History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
   old commits. Commit ids before that date changed.
@@ -79,7 +79,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
   Update that same page every time (republish to its link). Never make a new one.
 - Its link: https://claude.ai/artifact/A7Y1QSjHBbTxBFJz5HKJtv (slug 49cbd1bc-8fca-45cc-85d1-c063e3183e37).
   Published from files: `index.html` + `img/*.jpg` (real screenshots of the build, made-up test data).
-- On it now: v74 (Investing in Assets), v73 (money back, Sunday-to-Sunday check-in) and the 8 sounds (v70).
+- On it now: v75 (Investing payments become real buys), v73 (money back, Sunday-to-Sunday check-in) and the 8 sounds (v70).
 - Old ideas get replaced on the page, not kept. Decisions go in the handover instead.
 
 @_source/LEDGER_handover.md
