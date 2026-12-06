@@ -319,3 +319,25 @@ Current version is **v56**. Everything above still holds; this is what changed.
   month edge is now paired (spending and income each a little lower that month, correctly).
 - Tests: new `moneybacktest.js` (42). citest now expects 6 steps. compacttest picks a busy month
   early in a month. Full: 236 browser + 39 sync + 20 cloud + 8 privacy.
+
+## v74 (6 Dec 2026): Investing money shows in Assets
+
+- `js/37e-invest-links.js`. Every `dir:out` transaction filed **Investing** (`invested`) goes to an
+  investment category: `investCat` if picked, else guessed (Coinbase/Binance/etc → the crypto
+  category, Pearler/Vanguard/etc → shares, else the first). Worked out each time, never written to
+  `invest`. Three states:
+  - **matched**: an entry in Assets is the same money (Coinbase card buy `fromBank` or deposit
+    within 4 days; a buy added by hand within 10 days; amount within £2 or 6% for fees/rates).
+    Each entry matches once. Counted once, as that entry. `investTrade` (id, or `'none'`) forces it.
+  - **checked**: a value/adjust entry in that category on or after the payment day already
+    includes it.
+  - **waiting**: neither. Counted at what you paid in that category's worth, cost and put in
+    (`S.waiting`), and in `invValueAt` from its day, so net worth never drops by money you still
+    own. A later Coinbase import turns it into matched by itself.
+- Where: Crypto/Stocks page gets **From your bank** (each payment with its state; tap opens it)
+  and "Includes £X waiting to be matched" under Worth now. Transaction sheet: "In Assets · Goes
+  to Crypto" panel with category chips and Open. List rows: "Investing → Crypto". Spending's
+  "moved to investments" note says it's shown in Assets.
+- Real data check (private): two November payments matched hand-added buys, one was covered by
+  that day's holdings check, two December payments were missing from Assets and now wait there.
+- Tests: new `investlinktest.js` (21). Full: 257 browser + 39 sync + 20 cloud + 8 privacy.

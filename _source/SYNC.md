@@ -129,6 +129,8 @@ balances, to a private repo only Bailey and Muse can see.
       "upd": <now ms> }`.
    v73: a money in may also carry `"backFor": "<id of a dir:out transaction>"` (it pays that
    purchase back) or `"backNo": true` (Bailey said it is not money back). Both optional.
+   v74: an Investing out may carry `"investCat": "<investment category id>"` (where it shows in
+   Assets) and `"investTrade": "<trade id>"` or `"none"` (force or stop its match). Optional.
    Use `uid()` style ids: `Date.now().toString(36) + random 5 chars` — never
    reuse an id. If the category or account is unclear, ask Bailey — do not
    invent a category id or an account id. Amounts are pounds, always positive;

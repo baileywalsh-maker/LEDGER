@@ -231,6 +231,13 @@ function invCategory(cat){
       if(inn){ S.putIn += t.gbp; Y(y).putIn += t.gbp; }
       if(outt){ S.takenOut += t.gbp; Y(y).takenOut += t.gbp; }
     }
+    // v74: Investing payments from your bank not yet matched to an entry here:
+    // counted at what you paid, so the money never vanishes from net worth.
+    S.waiting = (typeof invWaiting === 'function') ? invWaiting(cat) : 0;
+    if(S.waiting > 0.005){
+      S.value += S.waiting; S.cost += S.waiting; S.putIn += S.waiting;
+      for(const t of (bankInvestLinks().waiting[cat] || [])) Y(t.date.slice(0,4)).putIn += t.amount;
+    }
     S.unreal = S.value - S.cost;
     S.total = S.value + S.takenOut - S.putIn;
     S.totalPct = S.putIn > 0 ? S.total / S.putIn * 100 : null;
@@ -298,6 +305,8 @@ function invValueAt(upto){
     while(lo < hi){ const m = (lo + hi + 1) >> 1; if(ser[m][0] <= upto) lo = m; else hi = m - 1; }
     v += ser[lo][1];
   }
+  // v74: Investing payments still waiting to be matched, from the day they left.
+  if(typeof invWaiting === 'function') for(const cat of invCatIds()) v += invWaiting(cat, upto);
   return v;
 }
 function invAny(){ return invest.trades.some(t=> t.cat !== 'cash'); }
@@ -455,7 +464,7 @@ function renderInvCards(){
   if(!box) return;
   box.innerHTML = invCatIds().map(cat=>{
     const S = invCategory(cat), C = invCatInfo(cat);
-    const any = S.held.length || S.past.length || S.putIn > 0 || S.takenOut > 0;
+    const any = S.held.length || S.past.length || S.putIn > 0 || S.takenOut > 0 || S.waiting > 0.005;
     const ser = any ? rangeSeries(invSeries(cat), '1y') : [];
     return '<button class="inv-card" data-invcat="'+esc(cat)+'">'+
       '<div class="inv-ch"><span class="inv-cn">'+esc(C.name)+'</span>'+
@@ -505,13 +514,14 @@ function invDraw(){
   const hb = document.getElementById('inv-hold'); if(hb) hb.onclick = ()=> openHoldEdit(top.cat, top.sym);
   body.querySelectorAll('[data-inv-import]').forEach(b=> b.onclick = ()=> invPickFile(top.cat));
   body.querySelectorAll('[data-inv-add]').forEach(b=> b.onclick = ()=> openInvEntry({cat:top.cat, kind:'buy', fresh:true}));
+  body.querySelectorAll('[data-ibtxn]').forEach(r=> r.onclick = ()=> openTxn(r.dataset.ibtxn));
   body.querySelectorAll('[data-entry]').forEach(r=> r.onclick = ()=> { const t = invest.trades.find(x=>x.id===r.dataset.entry); if(t) openInvEntry({edit:t}); });
 }
 function invCatHTML(cat){
   const S = invCategory(cat), C = invCatInfo(cat);
   const actions = '<div class="inv-btns inv-acts"><button class="btn ghost" data-inv-import><i class="ti ti-download" aria-hidden="true"></i> Import file</button>'+
     '<button class="btn ghost" data-inv-add><i class="ti ti-plus" aria-hidden="true"></i> Add by hand</button></div>';
-  if(!S.held.length && !S.past.length && !(S.putIn > 0) && !(S.takenOut > 0)){
+  if(!S.held.length && !S.past.length && !(S.putIn > 0) && !(S.takenOut > 0) && !(S.waiting > 0.005)){
     return '<div class="estate"><i class="ti ti-chart-line" aria-hidden="true"></i><div class="et">Nothing in '+esc(C.name)+' yet</div>'+
       '<div class="es">'+(C.type==='crypto' ? 'Import your Coinbase history file, or add what you hold by hand.' : 'Import your broker\'s history file (Pearler, Trading 212 and most others), or add by hand.')+'</div></div>'+
       actions;
@@ -526,10 +536,12 @@ function invCatHTML(cat){
       '<div class="inv-lab">Worth now</div>'+
       '<div class="inv-big fig">'+moneyPair0(S.value)+'</div>'+
       '<div class="inv-sub"><b class="'+tone(S.total)+'">'+signed(S.total)+'</b> all time'+(S.totalPct!==null?' ('+pctTxt(S.totalPct)+' on what you put in)':'')+'</div>'+
+      (S.waiting > 0.005 ? '<div class="inv-sub ib-hero">Includes '+money0(S.waiting)+' from your bank waiting to be matched</div>' : '')+
       rangeChips(rk)+
       '<div class="inv-chart">'+invChartSVG(ser, {label:C.name+' value'})+'</div>'+axisLabels(ser)+
     '</div>'+
     actions+
+    (typeof invBankHTML === 'function' ? invBankHTML(cat) : '')+
     '<div class="inv-grid">'+
       statTile('Put in', money0(S.putIn), '', 'from your bank')+
       statTile('Taken out', money0(S.takenOut), '', 'back to your bank')+

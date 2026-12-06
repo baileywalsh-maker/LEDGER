@@ -702,6 +702,8 @@ function txnRowInner(t){
     right = '<span class="out">−'+money(t.amount)+'</span>'+
       (back > 0.005 ? '<span class="backtag">you paid '+money(Math.max(0, t.amount - back))+'</span>' : '');
     sub = (t.cat ? catById(t.cat).name+(t.memo ? ' · '+t.memo : needsMemo(t) ? ' · needs a note' : '') : 'Needs a category')+' · '+acc;
+    // v74: where Investing money went in Assets
+    if(t.cat === 'invested' && typeof bankInvestCat === 'function'){ const ic = bankInvestCat(t); if(ic) sub = 'Investing → '+invCatInfo(ic).name+' · '+acc; }
     dot = t.cat ? '<span class="cdot" style="background:'+esc(catById(t.cat).colour||'var(--text3)')+'"></span>'
                 : '<span class="cdot none"></span>';
   }

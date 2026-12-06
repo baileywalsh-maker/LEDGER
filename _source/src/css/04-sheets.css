@@ -77,3 +77,15 @@
   .backtag{display:block; font-size:10.5px; color:var(--brass); margin-top:1px; white-space:nowrap;}
   .backamt{color:var(--text2);}
   .ci-cover{font-size:12.5px; color:var(--text3); margin-top:4px;}
+  /* ---- v74: Investing shown in Assets ---- */
+  .ib-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .ib-chips .chip{padding:5px 10px; font-size:12px;}
+  .ib-wait{float:right; color:var(--brass); font-weight:700; letter-spacing:0; text-transform:none;}
+  .ib-hero{color:var(--brass); margin-top:4px;}
+  .ib-st{flex:none; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:800;}
+  .ib-st.ok{background:rgba(127,224,176,0.14); color:var(--in);}
+  .ib-st.chk{background:var(--surface2); color:var(--text3);}
+  .ib-st.wait{background:rgba(217,180,74,0.16); color:var(--brass); font-size:18px;}
+  [data-ibtxn]{text-align:left; width:100%;}
+  [data-ibtxn] .tx-text{min-width:0;}
+  [data-ibtxn] .d1,[data-ibtxn] .d2{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}

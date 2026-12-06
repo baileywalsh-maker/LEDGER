@@ -152,7 +152,9 @@ function renderTxnNote(t){
     '<div style="font-size:12px; color:var(--text2); line-height:1.55; word-break:break-word;">'+esc(t.note)+'</div>';
 }
 
+let pendingInvestCat = null;
 function openTxn(id){
+  pendingInvestCat = null;
   if(accts.length===0){ alert('Add an account first: tap the gear, then Set up, then Accounts.'); return; }
   editingTxn = id || null;
   fillSelect(document.getElementById('t-acct'), accts);
@@ -173,9 +175,11 @@ function openTxn(id){
     renderTxnNote(t);
     updateMemoLabel();
     try{ renderTxnBack(t); }catch(e){}
+    try{ renderTxnInvest(t); }catch(e){}
   } else {
     renderTxnNote(null);
     try{ renderTxnBack(null); }catch(e){}
+    try{ renderTxnInvest(null); }catch(e){}
     document.getElementById('t-memo').value = '';
     setDir('out');
     document.getElementById('t-amount').value = '';
@@ -208,6 +212,8 @@ document.getElementById('t-save').onclick = ()=>{
     desc: document.getElementById('t-desc').value.trim(),
     cat: txnDir==='transfer' ? null : (document.getElementById('t-cat').value || null)
   };
+  // v74: a category picked for an Investing payment before saving.
+  if(!editingTxn && rec.cat === 'invested' && pendingInvestCat) rec.investCat = pendingInvestCat;
   // Editing a transaction must never throw away what the statement said.
   if(editingTxn){
     const prev = txns.find(t=>t.id===editingTxn);

@@ -299,7 +299,7 @@ function renderSpend(){
         (mt.movedOut > 0.005 ? money0(mt.movedOut)+' moved to investments' : '')+
         (mt.movedOut > 0.005 && mt.movedIn > 0.005 ? ', ' : '')+
         (mt.movedIn > 0.005 ? money0(mt.movedIn)+' back from investments' : '')+
-        ' this month. Not counted as spending or income.</div>' : '') +
+        ' this month. Not counted as spending or income'+(mt.movedOut > 0.005 && invCatIds().length ? ', shown in Assets' : '')+'.</div>' : '') +
       (anyBudget ? '' : '<button class="btn ghost" id="set-budgets-btn" style="margin-top:2px;">Set monthly budgets</button>');
   const sbb = document.getElementById('set-budgets-btn');
   if(sbb) sbb.onclick = openBudgets;
