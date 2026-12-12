@@ -63,7 +63,7 @@ const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') 
   await q(() => { window.__calls = []; const s = syncNow; settings.syncEnabled = true; syncEnabled = () => true; syncNow = async (o) => { window.__calls.push('sync:' + (o && o.quiet)); return { ok: true, pulled: 3 }; }; });
   await q(() => window.__pullRefresh()); await pg.waitForTimeout(300);
   ok(await q(() => window.__calls.includes('sync:true')), 'Sync with Muse runs on pull when sync is on');
-  ok(await q(() => /3 new from Muse/.test(document.body.textContent)), 'Says how many came from Muse');
+  ok(await q(() => /3 new/.test(document.body.textContent)), 'Says how many came in');
 
   // Newer version: reload, once
   swText = sw0.replace(/ledger-v(\d+)/, (m, n) => 'ledger-v' + (Number(n) + 1));
@@ -77,7 +77,7 @@ const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') 
   r = await q(() => window.__pullRefresh());
   ok(r.did === 'offline', 'Offline: keeps what is on the phone');
 
-  const after = await q(() => JSON.stringify(Object.keys(localStorage).sort().filter(k => k.startsWith('ledger:') && !/settings|homefold|sync|invpx/.test(k)).map(k => [k, localStorage.getItem(k)])));
+  const after = await q(() => JSON.stringify(Object.keys(localStorage).sort().filter(k => k.startsWith('ledger:') && !/settings|homefold|sync|invpx|lastgood|errlog|prefs-hash|damaged/.test(k)).map(k => [k, localStorage.getItem(k)])));
   ok(before === after, 'Saved data unchanged by pulling');
   ok(errs.length === 0, 'No page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

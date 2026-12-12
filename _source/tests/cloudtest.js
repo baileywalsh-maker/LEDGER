@@ -30,7 +30,7 @@ const SEED = ({ syncOn, cloudDay, txnCount }) => `(() => {
 async function open(browser, opts) {
   gh.puts = []; gh.failAuth = !!opts.failAuth;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  if (opts.seed !== false) await ctx.addInitScript({ content: `if(!sessionStorage.getItem('seeded')){ ${SEED(opts)}; sessionStorage.setItem('seeded','1'); }` });
+  if (opts.seed !== false) await ctx.addInitScript({ content: `if(!localStorage.getItem('__seeded')){ ${SEED(opts)}; localStorage.setItem('__seeded','1'); }` });
   await ctx.route('**/sw.js', r => r.abort());
   await ctx.route('**/*', r => {
     const u = new URL(r.request().url()), m = r.request().method();
@@ -77,7 +77,7 @@ async function open(browser, opts) {
   // 1. Sync off: nothing is sent, Settings says how to turn it on.
   let o = await open(browser, { syncOn: false });
   ok(gh.puts.length === 0, 'Sync off: no cloud backup is sent');
-  ok(/Turn on Sync with Muse/.test(await o.q(() => document.getElementById('cloud-sub').textContent)), 'Sync off: Settings says to turn sync on');
+  ok(/Turn on Sync to back up/.test(await o.q(() => document.getElementById('cloud-sub').textContent)), 'Sync off: Settings says to turn sync on');
   await o.ctx.close();
 
   // 2. Sync on: first open of the day saves one backup and counts as backed up.

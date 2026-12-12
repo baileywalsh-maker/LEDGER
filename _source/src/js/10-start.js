@@ -7,6 +7,37 @@ const K = {
   impmap:'ledger:importmap', recur:'ledger:recurring', budgets:'ledger:budgets'
 };
 const load = (k, fb)=>{ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; }catch(e){ return fb; } };
+
+/* v77: a self-check before anything is read. Every saved list and setting must
+   parse and be the right shape. If one is damaged, the damaged text is kept
+   aside (ledger:damaged:<key>, never deleted) and the last good copy from
+   ledger:lastgood (or the day before, ledger:lastgood2) is put back, so Ledger
+   never opens on a broken file and then saves an empty one over it. What was
+   repaired is listed in window.__ledgerHealed for the banner and Health check. */
+const LEDGER_CORE = {'ledger:accounts':'a', 'ledger:txns':'a', 'ledger:cats':'a', 'ledger:rules':'a',
+  'ledger:assets':'a', 'ledger:recurring':'a', 'ledger:pots':'a', 'ledger:settings':'o', 'ledger:budgets':'o', 'ledger:invest':'o'};
+function ledgerShapeOk(raw, kind){
+  if(raw === null || raw === undefined) return true;          // never saved: fine
+  let v; try{ v = JSON.parse(raw); }catch(e){ return false; }
+  if(kind === 'a') return Array.isArray(v);
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+function ledgerSelfCheck(){
+  const healed = [], lost = [];
+  let goods = [];
+  try{ ['ledger:lastgood', 'ledger:lastgood2'].forEach(k=>{ const g = JSON.parse(localStorage.getItem(k) || 'null'); if(g && g.keys) goods.push(g); }); }catch(e){}
+  for(const k of Object.keys(LEDGER_CORE)){
+    let raw = null;
+    try{ raw = localStorage.getItem(k); }catch(e){ continue; }
+    if(ledgerShapeOk(raw, LEDGER_CORE[k])) continue;
+    try{ localStorage.setItem('ledger:damaged:' + k.slice(7), raw); }catch(e){}
+    const g = goods.find(x=> x.keys[k] !== undefined && ledgerShapeOk(x.keys[k], LEDGER_CORE[k]));
+    if(g){ try{ localStorage.setItem(k, g.keys[k]); healed.push({key:k, from:g.day}); continue; }catch(e){} }
+    lost.push(k);
+  }
+  window.__ledgerHealed = healed; window.__ledgerLost = lost;
+}
+try{ ledgerSelfCheck(); }catch(e){}
 /* v49: the undo history keeps up to ten full copies of everything, and on a
    phone's small storage allowance that can be what fills it - at which point
    the change you just made is the thing that fails to save. Now, when a save
@@ -22,7 +53,13 @@ const save = (k, v)=>{
   try{ syncStampForSave(k, v); }catch(e){}
   try{ syncSoon(); }catch(e){}
   const text = JSON.stringify(v);
-  try{ localStorage.setItem(k, text); return true; }catch(e){}
+  // v77: a save only counts once it reads back whole.
+  const wrote = ()=>{ try{ const back = localStorage.getItem(k); return back !== null && back.length === text.length; }catch(e){ return false; } };
+  try{ localStorage.setItem(k, text); if(wrote()) return true; }catch(e){}
+  // v77: the spare copies are the first thing to give way, never your data.
+  for(const spare of ['ledger:lastgood2', 'ledger:lastgood']){
+    try{ if(localStorage.getItem(spare)){ localStorage.removeItem(spare); localStorage.setItem(k, text); if(wrote()) return true; } }catch(e){}
+  }
   // v58: the saved daily prices are only a cache - they go first.
   try{ if(k !== 'ledger:invpx' && localStorage.getItem('ledger:invpx')){ localStorage.removeItem('ledger:invpx'); localStorage.setItem(k, text); return true; } }catch(e){}
   try{
@@ -37,6 +74,8 @@ const save = (k, v)=>{
       try{ localStorage.setItem(k, text); return true; }catch(e3){}
     }
   }catch(e){}
+  // v77: a clear banner instead of a box you have to dismiss; it stays until a save works.
+  try{ if(typeof window.ledgerSaveFailed === 'function'){ window.ledgerSaveFailed(k); return false; } }catch(e){}
   alert('Could not save. Your device storage may be full.');
   return false;
 };
@@ -413,7 +452,7 @@ function syncLocalChanged(st){
 }
 function syncStatusText(){
   const st = syncState();
-  if(!syncEnabled()) return 'Off — switch it on to let Muse help with your money';
+  if(!syncEnabled()) return 'Off — switch it on to keep Ledger synced and backed up';
   if(!syncToken()) return 'On, but no token yet — paste one below';
   if(st.lastError) return 'Last sync failed: ' + st.lastError;
   if(st.lastSync){
@@ -475,7 +514,7 @@ async function syncNow(opts){
       const sha = await syncPut(token, local, null);
       const ns = {version:local.version, sha:sha, snapshot:syncSnapOf(local), lastSync:new Date().toISOString(), lastError:null, conflicts:[]};
       syncSaveState(ns); paintSync(); render();
-      if(!opts.quiet) showToast('Synced — ' + local.txns.length + ' transactions now shared with Muse');
+      if(!opts.quiet) showToast('Synced — ' + local.txns.length + ' transactions synced');
       return {ok:true, pushed:local.txns.length, pulled:0, conflicts:[]};
     }
     const remote = fetched.pack;
@@ -509,7 +548,7 @@ async function syncNow(opts){
     const pulled = merged.pack.txns.length - before;
     if(!opts.quiet){
       showToast(merged.conflicts.length ? 'Synced — kept the newer copy of ' + merged.conflicts.length + ' thing' + (merged.conflicts.length > 1 ? 's' : '') + ' changed in both places'
-        : pulled > 0 ? 'Synced — ' + pulled + ' transaction' + (pulled > 1 ? 's' : '') + ' came in from Muse'
+        : pulled > 0 ? 'Synced — ' + pulled + ' transaction' + (pulled > 1 ? 's' : '') + ' came in'
         : 'Synced');
     }
     return {ok:true, pushed:localChanged ? 1 : 0, pulled:pulled, conflicts:merged.conflicts};

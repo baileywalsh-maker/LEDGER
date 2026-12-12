@@ -387,3 +387,35 @@ Current version is **v56**. Everything above still holds; this is what changed.
 - Feel: springy presses, iOS-curve sheets, views rise in; all off with Reduce Motion.
 - Tests: new `ledger2test.js` (23). Old tests now tap the new tab bar and Up next; citest/montest
   check that nothing pops up. Full: 308 browser + 39 sync + 20 cloud + 8 privacy.
+
+## v77 (12 Dec 2026): bulletproof behind the scenes (items 16-21) and plain "Sync"
+
+- **Self-check before anything loads** (`10-start.js`, `ledgerSelfCheck`): every core key
+  (`LEDGER_CORE`) must parse and be the right shape. A damaged one is kept aside in
+  `ledger:damaged:<key>` (never deleted) and put back from `ledger:lastgood` / `ledger:lastgood2`;
+  `window.__ledgerHealed` / `__ledgerLost` drive a banner and the Health check.
+- **Spare copies** (`js/37g-safety.js`, `ledgerKeepGood`): 4s after opening, once a day, a copy of
+  every core key; yesterday's becomes `lastgood2`. Never replaces a copy with one that lost more
+  than half the transactions. They're the first thing dropped if the phone is full.
+- **Saves checked**: `save()` reads the value back; on failure the spare copies make room first,
+  then a banner (`window.ledgerSaveFailed`) with Back up / Health check instead of an alert.
+- **Error catcher**: window errors, failed promises and any screen that fails to draw are logged
+  to `ledger:errlog` (last 30); the app carries on and says so once.
+- **Health check** (Settings → Fix things, first row; `openHealth`): saved data, spare copy, rows
+  with a date/amount/direction, nothing counted twice (bank id), every row has an account, links
+  point somewhere real, balances are real numbers, investing payments placed, sync, backup,
+  errors this week, room to save. One-tap fixes (with Undo) for duplicates, broken links, sync.
+- **Sync** (Bailey: "just syncing", Muse is one user of it): every "Sync with Muse" is now "Sync".
+  Your settings travel too (`prefs` in the file: goal `freedom`, `freedomTargets`, `currency`,
+  `secondary`; newer `upd` wins). Quiet retries (15s, 1m, 5m, 15m) and on coming back online.
+  A push that would drop more than half the transactions the last sync had is stopped
+  (`code:'shrink'`). After each good sync, small read-only copies are written beside the main file:
+  `ledger/summary.json` (accounts with balances, net worth, last 3 months, bills, pots, health,
+  recent errors) and `ledger/txns-YYYY-MM.json`; only changed ones are written (`ledger:sync-mirror`).
+- Cloud backup: an upload under way is marked (`ledger:cloud-inflight`), so reopening mid-upload
+  doesn't start a second one.
+- Speed with 10,000 transactions (headless): Home first draw ~0.6s, redraws ~30ms, Spending and
+  Assets ~25ms.
+- Tests: new `safetytest.js` (29). cloudtest seeds with a localStorage flag; its "same day" reload
+  check still flakes sometimes on file:// storage (it did on v72 too): rerun before worrying.
+  Full: 337 browser + 39 sync + 20 cloud + 8 privacy.

@@ -133,6 +133,9 @@ balances, to a private repo only Bailey and Muse can see.
    Assets) and `"investTrade": "<trade id>"` or `"none"` (force or stop its match). Optional.
    v75: a buy made from a bank payment is a normal `invest.trades` entry with `src:"bank"` and
    `bankTxn:"<payment id>"`; a Coinbase import replaces it with the exact buy.
+   v77: the file may hold `"prefs": {freedom, freedomTargets, currency, secondary, upd}` (settings
+   that sync; newer `upd` wins). Read-only copies are written beside it under `ledger/`
+   (`summary.json`, `txns-YYYY-MM.json`); only `ledger-sync.json` is ever read back.
    Use `uid()` style ids: `Date.now().toString(36) + random 5 chars` — never
    reuse an id. If the category or account is unclear, ask Bailey — do not
    invent a category id or an account id. Amounts are pounds, always positive;

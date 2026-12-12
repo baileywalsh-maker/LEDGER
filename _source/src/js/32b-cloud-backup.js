@@ -27,7 +27,7 @@ function cloudHeaders(token, raw){
 async function cloudBackupNow(opts){
   opts = opts || {};
   if(cloudBusy) return {ok:false, reason:'busy'};
-  if(!cloudBackupOn()){ if(!opts.quiet) showToast('Turn on Sync with Muse first: cloud backup uses the same private repo'); return {ok:false, reason:'off'}; }
+  if(!cloudBackupOn()){ if(!opts.quiet) showToast('Turn on Sync first: cloud backup uses the same private repo'); return {ok:false, reason:'off'}; }
   const token = syncToken();
   cloudBusy = true;
   try{
@@ -40,6 +40,8 @@ async function cloudBackupNow(opts){
     const day = todayYMD();
     const body = {message:'Ledger backup ' + day, content:btoa(unescape(encodeURIComponent(backupPayloadText(false))))};
     if(sha) body.sha = sha;
+    // v77: mark the upload as under way, so reopening Ledger mid-upload never starts a second one
+    try{ localStorage.setItem('ledger:cloud-inflight', JSON.stringify({day, t: Date.now()})); }catch(e){}
     try{
       r = await fetch(CLOUD_API, {method:'PUT', headers:Object.assign(cloudHeaders(token), {'Content-Type':'application/json'}), body:JSON.stringify(body)});
     }catch(e){ throw Object.assign(new Error('offline'), {code:'offline'}); }
@@ -52,7 +54,7 @@ async function cloudBackupNow(opts){
     render(); if(typeof renderMore === 'function') try{ renderMore(); }catch(e){}
     return {ok:true};
   }catch(e){
-    if(!opts.quiet) showToast(e.code === 'auth' ? 'GitHub did not accept the token. Check it in Sync with Muse'
+    if(!opts.quiet) showToast(e.code === 'auth' ? 'GitHub did not accept the token. Check it in Sync'
       : e.code === 'offline' ? 'No connection. Ledger tries again next time you open it'
       : 'Cloud backup failed (' + e.message + ')');
     return {ok:false, reason:e.code};
@@ -61,6 +63,8 @@ async function cloudBackupNow(opts){
 // First open of each day (and when Ledger comes back to the front on a new day).
 function cloudBackupDaily(){
   if(!cloudBackupOn() || cloudLastDay() === todayYMD()) return;
+  // v77: an upload started in the last 2 minutes today is still finishing: leave it be
+  try{ const f = JSON.parse(localStorage.getItem('ledger:cloud-inflight') || 'null'); if(f && f.day === todayYMD() && Date.now() - f.t < 120000) return; }catch(e){}
   cloudBackupNow({quiet:true});
 }
 setTimeout(cloudBackupDaily, 6000);   // after sync has pulled in anything from Muse
@@ -97,7 +101,7 @@ async function cloudFetchAt(sha){
 async function openCloudPutBack(){
   const body = document.getElementById('cloud-body');
   if(!cloudBackupOn()){
-    body.innerHTML = '<div class="note">Cloud backup uses the same private repo as Sync with Muse. Turn sync on (Settings → Your data) and it starts the next day you open Ledger.</div>';
+    body.innerHTML = '<div class="note">Cloud backup uses the same private repo as Sync. Turn sync on (Settings → Your data) and it starts the next day you open Ledger.</div>';
     openSheet('cloud-backdrop'); return;
   }
   body.innerHTML = '<div class="note">Looking up your backups…</div>';
@@ -119,7 +123,7 @@ async function openCloudPutBack(){
       }catch(e){ showToast(e.code === 'offline' ? 'No connection' : 'Could not open that backup (' + e.message + ')'); }
     });
   }catch(e){
-    body.innerHTML = '<div class="note">' + (e.code === 'auth' ? 'GitHub did not accept the token. Check it in Sync with Muse.'
+    body.innerHTML = '<div class="note">' + (e.code === 'auth' ? 'GitHub did not accept the token. Check it in Sync.'
       : e.code === 'offline' ? 'No connection. Try again when you are online.' : 'Could not reach GitHub (' + esc(e.message) + ').') + '</div>';
   }
 }
@@ -127,7 +131,7 @@ document.getElementById('do-cloud-putback').onclick = openCloudPutBack;
 document.getElementById('cloud-close').onclick = ()=> closeSheet('cloud-backdrop');
 function paintCloudRow(){
   const el = document.getElementById('cloud-sub'); if(!el) return;
-  if(!cloudBackupOn()){ el.textContent = 'Turn on Sync with Muse to back up every day'; return; }
+  if(!cloudBackupOn()){ el.textContent = 'Turn on Sync to back up every day'; return; }
   const d = cloudLastDay();
   el.textContent = d === todayYMD() ? 'Every day · saved today'
     : d ? 'Every day · last saved ' + parseYMD(d).toLocaleDateString('en-GB', {day:'numeric', month:'short'})

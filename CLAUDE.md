@@ -39,7 +39,8 @@ Read this first in any chat about Ledger. The full handover is imported below.
   the Sunday-to-Sunday check-in window `ciWindow()`), `js/37e-invest-links.js` (v74/v75: Investing
   payments shown in Assets; pick the coin and it becomes a real buy at that day's price),
   `js/37f-ledger2.js` (v76: the Ledger 2 look, laid over the old app; styles at the end of
-  `css/04-sheets.css`).
+  `css/04-sheets.css`), `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
+  extras). The self-check that repairs damaged saves sits at the top of `js/10-start.js`.
 
 ## Running the tests
 - Layout the browser tests expect (outside the repo): `app/` = this build, `app-previous/` =
@@ -51,11 +52,13 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - `privacytest.js` runs from anywhere.
 - Also `compacttest.js` (v68) and `featuretest.js` (v69) in the same layout. `cloudtest.js` runs
   from inside the repo like synctest.
-- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) in the browser layout.
-- v76 baseline: 308 browser checks (incl. 23 Ledger 2) + 39 sync + 20 cloud backup + 8 privacy, all passing.
-  cloudtest can flake on timing (8s waits): rerun once before worrying.
+- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) and `safetytest.js` (v77) in the browser layout.
+- v77 baseline: 337 browser checks (incl. 29 safety) + 39 sync + 20 cloud backup + 8 privacy, all passing.
+  cloudtest's same-day reload check can flake (file:// storage across reloads): rerun before worrying.
 
 ## Keep Muse in step (APPS project rule: every change is expressed in the sync repo)
+- In the app it is just called **Sync** (Bailey, Dec 2026): general syncing and cloud backup.
+  Never write "Muse" in anything the app shows.
 - **Every change to the app must show up in the private `LEDGER-sync` repo so Muse connects
   fully.** Data the app keeps goes in `ledger-sync.json` (sync code in `js/10-start.js`, merge
   by id, tests in synctest.js). What changed and how it works goes in `MUSE.md`'s "What's
@@ -70,7 +73,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
 ## Gaps to know about (Nov 2026)
-- **Live version is v76** (pull down to refresh). The handover covers everything up to v76 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
+- **Live version is v77** (pull down to refresh). The handover covers everything up to v77 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
 - The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
 - History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
   old commits. Commit ids before that date changed.
@@ -81,7 +84,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
   Update that same page every time (republish to its link). Never make a new one.
 - Its link: https://claude.ai/artifact/A7Y1QSjHBbTxBFJz5HKJtv (slug 49cbd1bc-8fca-45cc-85d1-c063e3183e37).
   Published from files: `index.html` + `img/*.jpg` (real screenshots of the build, made-up test data).
-- On it now: v75 (Investing payments become real buys), v73 (money back, Sunday-to-Sunday check-in) and the 8 sounds (v70).
+- On it now: Ledger 2 as built (v76/v77 screenshots) and the 8 sounds (v70).
 - Old ideas get replaced on the page, not kept. Decisions go in the handover instead.
 
 @_source/LEDGER_handover.md

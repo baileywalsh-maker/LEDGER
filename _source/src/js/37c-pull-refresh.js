@@ -3,7 +3,7 @@
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 76;
+const APP_VERSION = 77;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 
@@ -53,7 +53,7 @@ async function pullRefresh(){
     try{ autoRefreshSecondary(); }catch(e){}
     render();
     let msg = 'Up to date';
-    if(synced && synced.ok) msg += synced.pulled ? ' · ' + synced.pulled + ' new from Muse' : ' · synced';
+    if(synced && synced.ok) msg += synced.pulled ? ' · ' + synced.pulled + ' new' : ' · synced';
     else if(synced && synced.reason === 'notoken') msg += ' · add your sync token in Settings';
     else if(synced && !synced.ok && synced.reason !== 'off') msg += ' · sync failed, try again';
     showToast(msg);

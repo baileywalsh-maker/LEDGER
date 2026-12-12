@@ -242,4 +242,24 @@
     body.l2 button:active{transform:none;}
     body.l2 .sheet, body.l2 .view-in{animation:none;}
   }
+  /* ---- v77: banners and Health check ---- */
+  .l2-banner{position:fixed; z-index:80; left:12px; right:12px; top:calc(env(safe-area-inset-top) + 10px); max-width:540px; margin:0 auto;
+    display:flex; gap:10px; align-items:flex-start; padding:13px 14px; border-radius:20px; font-size:13.5px; line-height:1.4;
+    background:rgba(28,24,14,.94); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); box-shadow:0 14px 40px rgba(0,0,0,.55);
+    animation:l2rise .36s cubic-bezier(.22,1,.36,1);}
+  .l2-banner.bad{background:rgba(40,18,16,.95); box-shadow:inset 0 0 0 1px rgba(240,137,124,.35), 0 14px 40px rgba(0,0,0,.55);}
+  .l2-banner.warn{box-shadow:inset 0 0 0 1px rgba(217,180,74,.4), 0 14px 40px rgba(0,0,0,.55);}
+  .l2-banner[hidden]{display:none;}
+  .l2-banner-t{flex:1; color:var(--text);} .l2-banner-t b{display:block; margin-bottom:2px;}
+  .l2-banner-a{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
+  .l2-banner-a button{border:0; border-radius:999px; padding:7px 11px; font:700 12.5px var(--ui); background:rgba(255,255,255,.1); color:var(--text);}
+  .l2-banner-a button:first-child:not([data-bn="x"]){background:var(--brass); color:#1a1406;}
+  .hc-sum{display:flex; align-items:baseline; gap:10px; padding:14px 16px; border-radius:20px; margin-bottom:12px;}
+  .hc-sum.good{background:rgba(127,224,176,.08);} .hc-sum.warn{background:rgba(217,180,74,.1);}
+  .hc-sum b{font-size:26px;} .hc-sum span{color:var(--text2); font-size:13.5px; font-weight:600;}
+  .hc-row{display:flex; align-items:center; gap:12px; padding:12px 14px;}
+  .hc-row + .hc-row{border-top:.5px solid rgba(255,255,255,.07);}
+  .hc-dot{flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px;}
+  .hc-dot.ok{background:rgba(127,224,176,.14); color:var(--in);} .hc-dot.no{background:rgba(240,137,124,.16); color:var(--out);}
+  .hc-t{flex:1; min-width:0;} .hc-t b{display:block; font-size:14.5px;} .hc-t small{display:block; color:var(--text2); font-size:12.5px; margin-top:2px; overflow-wrap:anywhere;}
 

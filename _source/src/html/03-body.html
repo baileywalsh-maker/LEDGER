@@ -377,10 +377,10 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
     <div class="lrow tap" id="open-export"><div><div class="d1">Export</div><div class="d2">A CSV of everything, or totals by week or month</div></div><div class="amtcol"><i class="ti ti-chevron-right" style="color:var(--text3)"></i></div></div>
   </div>
   <div class="card" style="margin-top:12px;">
-    <div class="lrow"><div><div class="d1">Sync with Muse</div><div class="d2" id="sync-state">Off</div></div>
-      <div class="amtcol"><button id="t-sync" class="chip" role="switch" aria-checked="false" aria-label="Sync with Muse">Off</button></div></div>
+    <div class="lrow"><div><div class="d1">Sync</div><div class="d2" id="sync-state">Off</div></div>
+      <div class="amtcol"><button id="t-sync" class="chip" role="switch" aria-checked="false" aria-label="Sync">Off</button></div></div>
     <div id="sync-setup" style="display:none; padding:0 16px 16px;">
-      <p class="note" style="margin:8px 0;">Lets Muse add and fix transactions and budgets. Syncs to your private repo only. Settings and COACH data never sync.</p>
+      <p class="note" style="margin:8px 0;">Keeps everything in Ledger copied to your private GitHub repo, backed up every day and ready for any other app or helper you connect there. Your token and COACH data never sync.</p>
       <input class="field" type="password" id="sync-token" placeholder="Paste your GitHub token here" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%; margin:4px 0 10px;">
       <p class="note" style="margin:0 0 10px;">A GitHub token for the private ledger-sync repo only. It stays on this phone and is never backed up.</p>
       <div style="display:flex; gap:8px;">
