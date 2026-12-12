@@ -38,7 +38,7 @@ const { chromium } = require('playwright'); const path=require('path');
   ok(await v(()=>!document.getElementById('t-memo-err').hidden), 'editing an old Other asks for a note too');
   await v(()=>closeSheet('txn-backdrop')); await p.waitForTimeout(300);
   // sort list: choosing Other asks for a note, only that row
-  await p.click('#sort-alert'); await p.waitForTimeout(400);
+  await v(()=>{ if(currentView!=='home') switchView('home'); render(); }); await p.click('#l2-next-sort'); await p.waitForTimeout(400);
   const memoRows0 = await v(()=>document.querySelectorAll('#sort-list .srow.memo-mode').length);
   ok(memoRows0>0, 'old Other payments show in the list with a note box ('+memoRows0+')');
   // pick Other for an uncategorised row via More select

@@ -37,7 +37,9 @@ Read this first in any chat about Ledger. The full handover is imported below.
   `js/37b-payday-calendar-pots.js` (v69), `js/37c-pull-refresh.js` (v72: holds `APP_VERSION`,
   which must match `sw.js` or build.js refuses), `js/37d-money-back.js` (v73: money back links,
   the Sunday-to-Sunday check-in window `ciWindow()`), `js/37e-invest-links.js` (v74/v75: Investing
-  payments shown in Assets; pick the coin and it becomes a real buy at that day's price).
+  payments shown in Assets; pick the coin and it becomes a real buy at that day's price),
+  `js/37f-ledger2.js` (v76: the Ledger 2 look, laid over the old app; styles at the end of
+  `css/04-sheets.css`).
 
 ## Running the tests
 - Layout the browser tests expect (outside the repo): `app/` = this build, `app-previous/` =
@@ -49,8 +51,8 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - `privacytest.js` runs from anywhere.
 - Also `compacttest.js` (v68) and `featuretest.js` (v69) in the same layout. `cloudtest.js` runs
   from inside the repo like synctest.
-- `pulltest.js` (v72), `moneybacktest.js` (v73) and `investlinktest.js` (v74) in the browser layout.
-- v75 baseline: 267 browser checks (incl. 42 money back, 31 investing) + 39 sync + 20 cloud backup + 8 privacy, all passing.
+- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) in the browser layout.
+- v76 baseline: 308 browser checks (incl. 23 Ledger 2) + 39 sync + 20 cloud backup + 8 privacy, all passing.
   cloudtest can flake on timing (8s waits): rerun once before worrying.
 
 ## Keep Muse in step (APPS project rule: every change is expressed in the sync repo)
@@ -68,7 +70,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
 ## Gaps to know about (Nov 2026)
-- **Live version is v75** (pull down to refresh). The handover covers everything up to v75 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
+- **Live version is v76** (pull down to refresh). The handover covers everything up to v76 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
 - The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
 - History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
   old commits. Commit ids before that date changed.

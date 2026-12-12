@@ -14,6 +14,10 @@ const SH='../shots/';
     await page.addInitScript(()=>{ try{ const st=JSON.parse(localStorage.getItem('ledger:settings')||'{}'); if(!st.__aged){ st.lastBackup='2026-10-01'; st.__aged=1; localStorage.setItem('ledger:settings', JSON.stringify(st)); localStorage.setItem('ledger:lastbackupday','2026-10-01'); } }catch(e){} });
     await page.goto('file://'+path.resolve('../app/index.html'));
     await page.waitForTimeout(2600);
+    // v76: nothing pops up by itself; the check-in waits in Up next until tapped.
+    page.__autoOpened = await page.evaluate(()=>ciOpen);
+    page.__upNext = await page.evaluate(()=>!!document.getElementById('l2-next-go'));
+    if(page.__upNext){ await page.click('#l2-next-go'); await page.waitForTimeout(500); }
     await page.evaluate(()=>{ window.__played=[]; Object.keys(SFX).forEach(k=>{ const f=SFX[k]; SFX[k]=t=>{ window.__played.push(k); f(t); }; }); });
     return {page,errs,ctx};
   }
@@ -26,7 +30,8 @@ const SH='../shots/';
 
   // ---------- full flow ----------
   const {page:p, errs} = await boot();
-  ok(await v(p,()=>ciOpen && !document.getElementById('ci').hidden && ciCur==='lastImport'), 'check-in opens itself on Sunday/Monday at step 1');
+  ok(!p.__autoOpened && p.__upNext, 'v76: the check-in does not pop up by itself; Up next offers it');
+  ok(await v(p,()=>ciOpen && !document.getElementById('ci').hidden && ciCur==='lastImport'), 'Start in Up next opens it at step 1');
   ok(await v(p,()=>document.getElementById('ci-step').textContent==='Step 1 of 6'), 'shows Step 1 of 6 (v73: money back step)');
   await p.screenshot({path:SH+'v52-1-import.png'});
   const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#ci-main')]);
@@ -89,17 +94,17 @@ const SH='../shots/';
   await b.page.click('#ci-skip'); await b.page.waitForTimeout(400);
   ok(await v(b.page,()=>ciCur==='tag'), 'Skip moves to next step');
   await b.page.click('#ci-close'); await b.page.waitForTimeout(300);
-  ok(await v(b.page,()=>!ciOpen && settings.weekSnooze===todayYMD() && document.getElementById('week-chip').classList.contains('on')), 'X closes, card stays, no pop-up again today');
-  ok(await v(b.page,()=>document.getElementById('week-chip-go').textContent==='Continue'), 'card says Continue');
+  ok(await v(b.page,()=>!ciOpen && settings.weekSnooze===todayYMD() && document.getElementById('week-chip').classList.contains('on')), 'X closes, card stays');
+  ok(await v(b.page,()=>/Carry on/.test(document.getElementById('l2-next-go').textContent)), 'Up next says Carry on');
   await b.page.screenshot({path:SH+'v52-home.png'});
-  await b.page.click('#week-chip'); await b.page.waitForTimeout(400);
+  await b.page.click('#l2-next-go'); await b.page.waitForTimeout(400);
   ok(await v(b.page,()=>ciOpen && ciCur==='tag'), 'reopening picks up at the same step');
   console.log('errors:', JSON.stringify(b.errs));
   // ---------- Home alert -> sort list ----------
   const c = await boot();
   await v(c.page,()=>{ ciOpen=false; weekFlow=false; document.getElementById('ci').hidden=true; document.body.classList.remove('ci-open'); });
-  ok(await v(c.page,()=>!!document.getElementById('sort-alert')), 'Home shows tappable "need a category" alert');
-  await c.page.click('#sort-alert'); await c.page.waitForTimeout(400);
+  ok(await v(c.page,()=>{ render(); return !!document.getElementById('l2-next-sort'); }), 'Up next shows a tappable "to sort" chip');
+  await c.page.click('#l2-next-sort'); await c.page.waitForTimeout(400);
   ok(await v(c.page,()=>document.getElementById('sort-backdrop').classList.contains('open') && document.querySelectorAll('#sort-list .srow').length>0), 'tapping it opens the list');
   await c.page.screenshot({path:SH+'v52-sortlist.png'});
   guard=0;

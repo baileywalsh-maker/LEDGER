@@ -23,6 +23,7 @@ Every line should start PASS; "errors: []" means no console/page errors.
 - privacytest.js  this repo is public: no tokens, backups, data files, real names (run before every push)
 - moneybacktest.js v73: money back links, refunds across week edges, Sunday-to-Sunday check-in window, bank-id duplicates (+ screenshots)
 - investlinktest.js v74: Investing payments in Assets (matched / checked / waiting), never doubled (+ screenshots)
+- ledger2test.js  v76: the Ledger 2 frame, Home, Spending, Assets, a transaction, Week wrapped, no pop-ups, press and hold (+ screenshots)
 - synctest.js     Sync with Muse: fake GitHub, off by default, Muse entry pulled, phone entry pushed, delete propagates, merge rules, bad token, token never in backup or synced file, price cache never syncs
 
 Note: dates are relative to "today". citest forces an old backup date so the

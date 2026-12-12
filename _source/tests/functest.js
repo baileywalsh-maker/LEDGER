@@ -34,7 +34,7 @@ const dump = page => page.evaluate(()=>{ const o={}; for(let i=0;i<localStorage.
   const p=b.page;
   // 2. navigation
   for(const v of ['spend','assets','home']){
-    const t=Date.now(); await p.click('.tabs button[data-view="'+v+'"]'); const ms=Date.now()-t;
+    const t=Date.now(); await p.click('#l2-tabs [data-l2v="'+v+'"]'); const ms=Date.now()-t;
     ok(await p.evaluate(v=>currentView===v && document.getElementById('view-'+v).style.display==='block', v), 'tab '+v+' ('+ms+'ms incl. click)');
   }
   await p.click('#tb-more'); ok(await p.evaluate(()=>currentView==='more' && getComputedStyle(document.getElementById('actbar')).display==='none'), 'gear opens settings, action bar hidden');
@@ -49,15 +49,15 @@ const dump = page => page.evaluate(()=>{ const o={}; for(let i=0;i<localStorage.
   await p.click('#s-uncat'); await p.waitForTimeout(300);
   ok(await p.evaluate(()=>document.getElementById('sort-backdrop').classList.contains('open')), 'Tag now opens tagging sheet');
   await p.evaluate(()=>closeSheet('sort-backdrop')); await p.waitForTimeout(300);
-  await p.click('.tabs button[data-view="home"]');
-  await p.click('#fab'); await p.waitForTimeout(300);
+  await p.click('#l2-tabs [data-l2v="home"]');
+  await p.click('#l2-add'); await p.waitForTimeout(300);
   ok(await p.evaluate(()=>document.getElementById('add-backdrop').classList.contains('open')), 'Add opens add sheet');
   await p.evaluate(()=>closeSheet('add-backdrop')); await p.waitForTimeout(300);
   ok(await p.evaluate(()=>document.getElementById('bk-pill').textContent==='Safe'), 'backup pill says Safe (backed up 3 days ago)');
   ok(await p.evaluate(()=>document.querySelector('#week-chip').classList.contains('on') && /Next:/.test(document.getElementById('week-chip-sub').textContent)), 'check-in card shows next step');
-  ok(await p.evaluate(()=>document.querySelectorAll('#recent-list .cdot').length>0 && document.querySelectorAll('#recent-list .cdot.hollow, #recent-list .cdot.none').length>=0), 'category dots on recent');
+  ok(await p.evaluate(()=>document.querySelectorAll('#recent-list .l2-mono').length>0), 'v76: shop icons on recent');
   // 3. import through the real UI
-  await p.click('#act-import'); await p.waitForTimeout(300);
+  await p.click('#l2-import'); await p.waitForTimeout(300);
   ok(await p.evaluate(()=>document.getElementById('import-backdrop').classList.contains('open')), 'Import button opens import sheet');
   await p.selectOption('#imp-acct', 'wgbp');
   await p.setInputFiles('#imp-file', path.join(__dirname,'wise.csv')); await p.waitForTimeout(900);
@@ -76,7 +76,7 @@ const dump = page => page.evaluate(()=>{ const o={}; for(let i=0;i<localStorage.
   ok(await p.evaluate(()=>document.getElementById('sort-backdrop').classList.contains('open')), 'Tag N now opens tagging sheet');
   // re-import the same file: must add nothing
   await p.evaluate(()=>closeSheet('sort-backdrop')); await p.waitForTimeout(300);
-  await p.click('#act-import'); await p.waitForTimeout(300);
+  await p.click('#l2-import'); await p.waitForTimeout(300);
   await p.selectOption('#imp-acct', 'wgbp');
   await p.setInputFiles('#imp-file', path.join(__dirname,'wise.csv')); await p.waitForTimeout(900);
   await p.click('#imp-go').catch(()=>{}); await p.waitForTimeout(1200);

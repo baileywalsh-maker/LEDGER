@@ -360,3 +360,30 @@ Current version is **v56**. Everything above still holds; this is what changed.
 - Assets: "From your bank" rows say "Tap to pick what you bought"; category cards show
   "N from your bank to sort". Shares categories ask for the amount (no price feed).
 - Tests: investlinktest.js now 31. Full: 267 browser + 39 sync + 20 cloud + 8 privacy.
+
+## v76 (12 Dec 2026): Ledger 2, the look and feel (Bailey: "get it all done", items 1-15)
+
+- `js/37f-ledger2.js` + the "Ledger 2" block at the end of `css/04-sheets.css`. Laid over the
+  existing app: every old id, sheet and figure is still there (hidden where replaced), so data
+  and older code paths are untouched. It wraps `renderNow`, `txnRowInner`, `openTxn` and
+  `CI_VIEWS.done.html`, and adds its pieces after each redraw (`l2Home/l2Spend/l2Assets`).
+- Frame: big title per tab (date + "Your money", "Spending" + month, "Assets" + "Net worth")
+  that folds into a frosted header on scroll (`body.l2-scrolled`); floating tab bar `#l2-tabs`
+  (Home, Spending, gold + = `#fab`, Assets, Import = `#act-import`). Old `.tabs` and `#actbar`
+  hidden. Settings stays on the gear.
+- Home: 60-day net position line (Home's figure, trading left out) and "this month" change;
+  Kept beside In/Out; This week Sun→Sat (green nothing, gold normal, coral heavy against the
+  month's daily average; tap a day = Spending filtered to it); one **Up next** card (check-in
+  steps + Start/Carry on, chips for "N to sort", "Close off <month>", "A bill to check")
+  replacing the check-in chip and sort alert; bills as a swipeable Coming up row (tap = edit);
+  letter icons for shops and accounts.
+- Spending: ring of where it went (top category % in the middle) on the Spent card; **Pace**:
+  cumulative spending this month vs the month before. Assets: goal ring on net worth (replaces
+  the old bar), **Where it is** (cash / trading / investments / other, adds up to net worth).
+- A transaction opens with its icon, big amount, date and account, and "N times at X this month".
+  The check-in ends on **Week wrapped** (spent, biggest day, top category, no-spend days).
+- **No pop-ups by themselves**: `maybeWeeklyCheckin`/`maybeMonthlyCheckin` do nothing; both wait
+  in Up next. **Press and hold** a transaction row (480ms) for quick categories, with Undo.
+- Feel: springy presses, iOS-curve sheets, views rise in; all off with Reduce Motion.
+- Tests: new `ledger2test.js` (23). Old tests now tap the new tab bar and Up next; citest/montest
+  check that nothing pops up. Full: 308 browser + 39 sync + 20 cloud + 8 privacy.

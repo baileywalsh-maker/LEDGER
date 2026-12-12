@@ -42,7 +42,7 @@ const path=require('path');
   ok((await last()).length===0, 'asset value down -> no sound (and no milestone replay)');
   await p.evaluate(()=>runBackup()); ok(JSON.stringify(await last())==='["safe"]', 'backup -> safe dial and lock');
   await p.evaluate(()=>closeSheet('asset-backdrop'));
-  await p.click('#act-import'); await p.waitForTimeout(300);
+  await p.click('#l2-import'); await p.waitForTimeout(300);
   await p.selectOption('#imp-acct','wgbp'); await p.setInputFiles('#imp-file', path.join(__dirname,'wise.csv')); await p.waitForTimeout(800);
   await p.click('#imp-go'); ok(JSON.stringify(await last())==='["typewriter"]', 'statement imported -> typewriter');
   await p.evaluate(()=>{ window.weekTasks=()=>[{done:true,label:'x'}]; weekFlow=true; resumeWeekIfFlowing(); });

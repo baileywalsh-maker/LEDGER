@@ -53,7 +53,7 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
 
   // ---------- maths: refunds across a week edge ----------
   const wk1 = await q(() => { const s = weekStart(new Date()); const a = new Date(s.getTime() - 7 * 864e5), e = new Date(s.getTime() - 864e5); return periodTotals(a, e); });
-  const pumpSat = await q(() => { const d = parseYMD(txns.find(t => t.id === 'mb-pump').date); return periodTotals(d, d); });
+  const pumpSat = await q(() => { const t = txns.find(t => t.id === 'mb-pump'); return totalsOf([t], t.date, t.date); });
   ok(near(pumpSat.byCat.transport || 0, 37.5), 'Pump hold on Saturday counts only what was kept (99 − 61.50 = 37.50), though the refund came in a different week');
   const pumpMon = await q(() => { const t = txns.find(t => t.id === 'mb-pumpback'); return totalsOf([t], t.date, t.date); });
   ok(near(pumpMon.inn, 0) && near(pumpMon.out, 0), 'The refund week shows no fake income and no spending');
@@ -62,9 +62,11 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
 
   // ---------- maths: links ----------
   const balBefore = await q(() => JSON.stringify(allBalances()));
-  const day = await q(() => { const d = parseYMD(txns.find(t => t.id === 'mb-shop').date); const p = periodTotals(d, d); return {out: p.out, inn: p.inn, shop: p.byCat.shopping || 0}; });
+  // Just these two rows, so whatever else the made-up data has on that day can't blur it.
+  const two = () => { const a = txns.find(t => t.id === 'mb-shop'), b = txns.find(t => t.id === 'mb-friend'); const p = totalsOf([a, b], a.date, a.date); return {out: p.out, inn: p.inn, shop: p.byCat.shopping || 0, back: p.backLinked}; };
+  const day = await q(two);
   await q(() => mbLink('mb-friend', 'mb-shop'));
-  const dayL = await q(() => { const d = parseYMD(txns.find(t => t.id === 'mb-shop').date); const p = periodTotals(d, d); return {out: p.out, inn: p.inn, shop: p.byCat.shopping || 0, back: p.backLinked}; });
+  const dayL = await q(two);
   ok(near(dayL.shop, 10) && near(dayL.inn, day.inn - 15), 'Linked: the shop costs 10 (25 − 15), and the 15 is no longer income');
   ok(near(dayL.back, 15), 'The 15 shows as paid back');
   ok(await q(() => JSON.stringify(allBalances())) === balBefore, 'Account balances are untouched by a link');
@@ -95,7 +97,8 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
 
   // ---------- the Sunday-to-Sunday window ----------
   const w0 = await q(() => { const W = ciWindow(); return {start: W.start, end: W.end, n: W.list.length, ids: W.list.map(t => t.id)}; });
-  ok(w0.start === await at(-7) && w0.end === await q(() => todayYMD()), 'First check-in: last Sunday to today, both Sundays included');
+  const expStart = await q(() => new Date().getDay() === 0) ? await at(-7) : await at(0);
+  ok(w0.start === expStart && w0.end === await q(() => todayYMD()), 'First check-in: last Sunday to today, both Sundays included');
   // Close a check-in "last Sunday", then a purchase dated that Sunday turns up late.
   const lastSun = await at(-7);
   await q(d => { settings.ciLast = {day: d, ids: txns.filter(t => t.date <= d && t.date >= ymd(new Date(parseYMD(d).getTime() - 14*864e5))).map(t => t.id)}; save(K.settings, settings);
@@ -162,7 +165,8 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
 
   // Check-in step: unlink the friend so there is something to ask about.
   await q(() => { mbUnlink('mb-friend'); settings.weekDismissed = null; save(K.settings, settings); });
-  await q(() => { openCheckin(); ciCur = 'back'; ciRender(false); }); await pg.waitForTimeout(600);
+  // the window has to reach back to the made-up money-ins, whatever day this runs on
+  await q(() => { settings.ciLast = {day: ymd(new Date(Date.now() - 12 * 864e5)), ids: []}; save(K.settings, settings); openCheckin(); ciCur = 'back'; ciRender(false); }); await pg.waitForTimeout(600);
   ok(await q(() => /Money back\?/.test(document.getElementById('ci-body').textContent) && document.querySelectorAll('#ci-body .mb-card').length >= 1), 'Check-in has a "Money back?" step listing money in');
   await shot('v73-checkin-back.png');
   await q(() => { const p = document.querySelector('#ci-body [data-mbpick="mb-friend"]'); p.click(); }); await pg.waitForTimeout(700);

@@ -29,7 +29,8 @@ const seed = fs.readFileSync(path.join(__dirname, 'seed.js'),'utf8');
   r.bothSlides = await pg.evaluate(()=>document.querySelectorAll('.fr-slide').length);
   await pg.click('.fr-head');
   r.recentRows = await pg.evaluate(()=>document.querySelectorAll('#recent-list .lrow').length);
-  r.sideBySide = await pg.evaluate(()=>{const a=document.getElementById('week-chip').getBoundingClientRect(), b=document.getElementById('home-warn').getBoundingClientRect(); return Math.abs(a.top-b.top)<4;});
+  // v76: the check-in and sorting now share one Up next card
+  r.sideBySide = await pg.evaluate(()=>{ const n=document.getElementById('l2-next'); return !!n && !!n.querySelector('#l2-next-go') && !!n.querySelector('#l2-next-sort') && getComputedStyle(document.getElementById('week-chip')).display==='none'; });
   await pg.evaluate(()=>document.querySelector('[data-view=spend]').click()); await pg.waitForTimeout(1200);
   r.movesHidden = !(await vis('.cmp-moves'));
   await pg.click('#s-cmp .cmp-head'); await pg.waitForTimeout(300); r.movesOpen = await vis('.cmp-moves');
@@ -49,7 +50,7 @@ const seed = fs.readFileSync(path.join(__dirname, 'seed.js'),'utf8');
   r.inBackup = await pg.evaluate(()=>JSON.stringify(ledgerSection()).includes('xCmp'));
   const want = {heroHidden:'Net position: breakdown hidden at first', heroOpens:'Tapping net position opens it', heroCloses:'Tapping again closes it',
     findingHidden:'Due soon: notices tucked away at first', findingOpens:'The Due soon button opens the notices', totalOpens:'...and the monthly total',
-    freeLineHidden:'Freedom: extra line tucked away', freeOpens:'Tapping Freedom opens it', recentRows:'Recent shows 3 rows', sideBySide:'Check-in and sorting sit side by side',
+    freeLineHidden:'Freedom: extra line tucked away', freeOpens:'Tapping Freedom opens it', recentRows:'Recent shows 3 rows', sideBySide:'Check-in and sorting share one Up next card',
     movesHidden:'Spending: biggest changes tucked away', movesOpen:'Tapping the month comparison opens biggest changes', txRows:'Spending shows 8 transactions first',
     txAll:'Show more brings every transaction back', nwHidden:'Net worth outlook tucked away', nwOpens:'Tapping it opens the outlook', rememberedAfterReopen:'Open/closed is remembered after reopening'};
   const okv = {recentRows:3, txRows:8, txAll:r.txWant, bothSlides:2};
