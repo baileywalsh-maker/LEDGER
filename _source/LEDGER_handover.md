@@ -433,3 +433,13 @@ Current version is **v56**. Everything above still holds; this is what changed.
 - Spent card: per day and no-spend days. Week strip shows the last 7 days on a Sunday. Fixed: bill
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
+
+## v80: audit fixes
+
+- **Storage.** Undo history kept 10 full copies and could fill the phone. Parts that did not change
+  are now stored once (`packUndo` in 29-safety-net), older steps give way past 700k characters
+  (at least 3 kept), and an older, bigger history is shrunk on open.
+- **Account screen "Update balance"** now follows the balance check rules (`applyBalance`): cash
+  short is logged as "Cash spent"; everything else is a dated correction.
+- **Hide figures** covers the pop-up sheets too. No-spend days only count from the first transaction.
+- Tests: v79test.js now 25.

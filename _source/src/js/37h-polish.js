@@ -84,9 +84,12 @@ function fxToggleUnder(){
 let hideOn = false; try{ hideOn = localStorage.getItem(K_HIDE) === '1'; }catch(e){}
 const MONEY_RE = /(£|\$|€)\s?\d/;
 const HIDE_ROOTS = ['view-home', 'view-spend', 'view-assets', 'ci-body'];
+// v80: the sheets too (a transaction, an account, investment pages).
+function hideRoots(){
+  return HIDE_ROOTS.map(l2$).concat([...document.querySelectorAll('.backdrop:not(#fx-backdrop)')]).filter(Boolean);
+}
 function hideScan(){
-  HIDE_ROOTS.forEach(id=>{
-    const root = l2$(id); if(!root) return;
+  hideRoots().forEach(root=>{
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let n; while((n = walk.nextNode())) if(MONEY_RE.test(n.nodeValue) && n.parentElement) n.parentElement.classList.add('amt-x');
   });
@@ -112,11 +115,18 @@ function spentStats(){
   const [y, m] = spendMonth.split('-').map(Number);
   const isNow = spendMonth === monthKey(new Date());
   const days = isNow ? new Date().getDate() : new Date(y, m, 0).getDate();
-  let free = 0;
-  for(let d = 1; d <= days; d++){ const dt = new Date(y, m-1, d); if(periodTotals(dt, dt).out <= 0.5) free++; }
+  // v80: days before the first transaction are unknown, not free.
+  const first = txns.reduce((a, t)=> !a || t.date < a ? t.date : a, '');
+  let free = 0, known = 0;
+  for(let d = 1; d <= days; d++){
+    const dt = new Date(y, m-1, d);
+    if(ymd(dt) < first) continue;
+    known++;
+    if(periodTotals(dt, dt).out <= 0.5) free++;
+  }
   const out = monthTotals(spendMonth).out;
   box.innerHTML = out > 0.5
-    ? '<span><b class="fig">' + money0(out / days) + '</b> a day</span><span><b class="fig">' + free + '</b> no-spend day' + (free === 1 ? '' : 's') + '</span>'
+    ? '<span><b class="fig">' + money0(out / Math.max(1, known)) + '</b> a day</span><span><b class="fig">' + free + '</b> no-spend day' + (free === 1 ? '' : 's') + '</span>'
     : '';
 }
 
@@ -149,7 +159,7 @@ function spentStats(){
       hidePaint();
     };
   }
-  HIDE_ROOTS.forEach(id=>{ const el = l2$(id); if(el) hideWatch.observe(el, {childList: true, subtree: true, characterData: true}); });
+  hideRoots().forEach(el=> hideWatch.observe(el, {childList: true, subtree: true, characterData: true}));
   hidePaint();
 })();
 const polishRenderNow = renderNow;

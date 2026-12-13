@@ -74,7 +74,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
 ## Gaps to know about (Nov 2026)
-- **Live version is v79** (pull down to refresh). The handover covers everything up to v79 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
+- **Live version is v80** (pull down to refresh). The handover covers everything up to v80 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
 - The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
 - History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
   old commits. Commit ids before that date changed.
@@ -92,5 +92,5 @@ Read this first in any chat about Ledger. The full handover is imported below.
 
 ## How money is treated (v79, Bailey's rules)
 - **Trading balance is not counted in net worth** anywhere (he counts it as spent money).
-- **A balance check's typed figure becomes the balance.** Bank: a dated correction (`accts[].adj`),
+- **A balance check's typed figure becomes the balance** (account screen too). Bank: a dated correction (`accts[].adj`),
   not a transaction. Cash account short: a "Cash spent" transaction (spending). Cash over: correction.

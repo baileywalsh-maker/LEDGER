@@ -51,6 +51,26 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
   const n2 = await q(() => txns.length);
   await q(() => document.getElementById('c-fix').click()); await pg.waitForTimeout(400);
   ok(await q(n => acctBalance('wallet') === 90 && txns.length === n, n2), 'Cash found: corrected, no made-up income');
+  // v80: typing over a balance in the account screen follows the same rules
+  const before80 = await q(() => ({n: txns.length, out: monthTotals(monthKey(new Date())).out}));
+  await q(() => openAcctEdit('wallet')); await pg.waitForTimeout(500);
+  await pg.fill('#ae-now-fig', '60'); await q(() => document.getElementById('ae-now-set').click()); await pg.waitForTimeout(400);
+  ok(await q(v => acctBalance('wallet') === 60 && txns.length === v.n + 1 && Math.abs(monthTotals(monthKey(new Date())).out - v.out - 30) < 0.005, before80), 'Account screen: cash short is logged as spent');
+  await q(() => document.querySelectorAll('.backdrop').forEach(b => b.classList.remove('open', 'closing')));
+  // v80: a long undo history is packed small and every kept step still restores
+  const u = await q(() => {
+    const big = Array.from({length: 600}, (_, i) => ({id: 'x' + i, date: '2026-01-01', kind: 'buy', sym: 'BTC', qty: 1, gbp: 1, note: 'made up test entry for size'.repeat(6)}));
+    const keep = invest.trades; invest.trades = big;
+    localStorage.removeItem(K_ROLLBACK);
+    for (let i = 0; i < 10; i++) { settings.testStep = i; snapshot('Step ' + i); }
+    const raw = localStorage.getItem(K_ROLLBACK), st = loadUndoStack();
+    invest.trades = keep; delete settings.testStep;
+    const old = JSON.stringify(st).length;
+    const good = st.every(s => s.invest.trades.length === 600 && Array.isArray(s.txns) && s.txns.length === txns.length && Array.isArray(s.accts)) && st.every((s, i) => s.settings.testStep === 10 - st.length + i);
+    localStorage.removeItem(K_ROLLBACK);
+    return {len: raw.length, steps: st.length, old, good};
+  });
+  ok(u.good && u.steps >= 3 && u.len <= 700000 && u.len < u.old / 2, 'Undo history packed: ' + u.steps + ' steps, ' + Math.round(u.len/1000) + 'k instead of ' + Math.round(u.old/1000) + 'k');
   // converter
   await pg.click('#tb-fx'); await pg.waitForTimeout(700);
   ok(await q(() => /0\.8000/.test(document.getElementById('fx-rate').textContent) && /live/.test(document.getElementById('fx-note').textContent)), 'Converter shows the live rate');

@@ -46,7 +46,7 @@ document.getElementById('c-compare').onclick = ()=>{
   const el = document.getElementById('c-result');
   const rows = '<div class="card" style="margin-top:12px;">'+
     '<div class="lrow"><div class="d1">Ledger says</div><div class="amtcol">'+moneyPair(mine)+'</div></div>'+
-    '<div class="lrow"><div class="d1">Bank says</div><div class="amtcol">'+moneyPair(actual)+'</div></div>'+
+    '<div class="lrow"><div class="d1">You have</div><div class="amtcol">'+moneyPair(actual)+'</div></div>'+
     '<div class="lrow"><div class="d1"><b>Difference</b></div><div class="amtcol" style="color:'+(Math.abs(drift)<0.01?'var(--in)':'var(--brass)')+'">'+moneyPair(drift)+'</div></div></div>';
   let body = '';
   if(Math.abs(drift) < 0.01){

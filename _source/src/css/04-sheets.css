@@ -279,6 +279,7 @@
   #tb-eye.on{color:var(--brass);}
   body.hide-fig .amt-x{filter:blur(9px); -webkit-user-select:none; user-select:none;}
   body.hide-fig text.amt-x{filter:blur(4px);}
+  body.hide-fig #ae-now-fig:not(:focus), body.hide-fig #ae-open:not(:focus){filter:blur(9px);}
   body.hide-fig #nw-chart, body.hide-fig .l2-spark{opacity:.35;}
   .fx-rate{font-size:30px; font-weight:700; margin-top:2px;}
   .fx-rate b{color:var(--brass);}

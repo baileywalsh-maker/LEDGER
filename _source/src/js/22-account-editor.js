@@ -139,7 +139,7 @@ function renderAcctNow(a, t){
       setBtn.style.display = 'none';
       return;
     }
-    diffEl.innerHTML = 'That is <b>'+money(Math.abs(d))+' '+(d > 0 ? 'more' : 'less')+'</b> than Ledger has now.';
+    diffEl.innerHTML = 'That is <b>'+money(Math.abs(d))+' '+(d > 0 ? 'more' : 'less')+'</b> than Ledger has now.' + (d < 0 && a.type === 'cash' ? ' It will be logged as cash spent.' : '');
     setBtn.style.display = 'block';
   };
   setBtn.onclick = ()=>{
@@ -147,19 +147,14 @@ function renderAcctNow(a, t){
     if(v === null) return;
     const d = Math.round((v - acctBalance(a.id)) * 100) / 100;
     if(Math.abs(d) < 0.005) return;
-    if(!confirm('Set '+a.name+' to '+money(v)+'?\n\nIt is saved as a correction dated today. No transaction is added, so your spending and income totals stay as they are, and months you have already closed off are untouched. This can be undone from More.')) return;
+    // v80: the same rules as a balance check, so cash that is short counts as spending.
+    const m = balanceMeans(a.id, v);
+    if(!m) return;
+    if(!confirm(m.spent
+      ? 'Log '+money(Math.abs(m.d))+' as cash spent?\n\nIt counts as spending today. This can be undone from More.'
+      : 'Set '+a.name+' to '+money(v)+'?\n\nIt is saved as a correction dated today. No transaction is added, so your spending and income totals stay as they are. This can be undone from More.')) return;
     snapshot('Set '+a.name+' balance to '+money(v));
-    const today = todayYMD();
-    accts = accts.map(x=>{
-      if(x.id !== a.id) return x;
-      const adj = Array.isArray(x.adj) ? x.adj.slice() : [];
-      // A correction dated before the account started would never count, so
-      // the start date is the earliest a correction can carry.
-      const date = (x.openingDate && x.openingDate > today) ? x.openingDate : today;
-      adj.push({date: date, amount: d});
-      return Object.assign({}, x, {adj: adj});
-    });
-    save(K.accts, accts);
+    applyBalance(a.id, v);
     render();
     openAcctEdit(a.id);
   };
