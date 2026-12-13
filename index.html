@@ -6781,7 +6781,7 @@ function findExisting(incoming, acct){
       if(Math.abs(t.amount - inc.amount) > 0.005) continue;
       if(t.date !== inc.date) continue;
       // v73: both carry the bank's id and they differ: two real payments.
-      if(typeof bankId === 'function' && bankId(t) && bankId(inc) && bankId(t) !== bankId(inc)) continue;
+      if(typeof bankKey === 'function' && bankKey(t) && bankKey(inc) && bankKey(t) !== bankKey(inc)) continue;
       used.add(t.id);
       pairs.push({existing:t, incoming:inc});
       break;
@@ -7276,23 +7276,29 @@ const txnHash = t => [t.date, t.amount.toFixed(2), String(t.desc||'').toLowerCas
 // written; two with different ids are two payments, even if everything else
 // matches (two identical coffees on one day).
 const bankId = t => { const m = String(t && t.note || '').match(/TransferWise ID:\s*([A-Za-z0-9_-]+)/); return m ? m[1] : ''; };
+// v78: Wise reuses one id for a card payment's pump hold, its partial refund and the final
+// charge. The same payment is the same id AND direction AND amount; anything else is a
+// different row of that payment, and must be kept.
+const bankKey = t => { const id = bankId(t); return id ? id + '|' + t.dir + '|' + Number(t.amount).toFixed(2) : ''; };
 // Duplicate check for a whole file. With an id: seen before or not. Without
 // one: counted, so a file with two identical rows adds two, never one, and a
 // re-import of that file adds none.
 function makeDupeCheck(){
-  const ids = new Set(), noIdCount = {}, allCount = {}, fileCount = {};
+  const keys = {}, noIdCount = {}, allCount = {}, fileKey = {}, fileCount = {};
   for(const t of txns){
-    const id = bankId(t), h = txnHash(t);
+    const k = bankKey(t), h = txnHash(t);
     allCount[h] = (allCount[h]||0) + 1;
-    if(id) ids.add(id); else noIdCount[h] = (noIdCount[h]||0) + 1;
+    if(k) keys[k] = (keys[k]||0) + 1; else noIdCount[h] = (noIdCount[h]||0) + 1;
   }
   return rec => {
-    const id = bankId(rec), h = txnHash(rec);
-    if(id){
-      if(ids.has(id)) return true;
+    const k = bankKey(rec), h = txnHash(rec);
+    if(k){
+      // counted, so a file with the same row twice adds what is missing and no more
+      fileKey[k] = (fileKey[k]||0) + 1;
+      if(fileKey[k] <= (keys[k]||0)) return true;
       // An older copy saved before ids were kept: match it once, by its details.
-      if(noIdCount[h] > 0){ noIdCount[h]--; ids.add(id); return true; }
-      ids.add(id); return false;
+      if(noIdCount[h] > 0){ noIdCount[h]--; return true; }
+      return false;
     }
     fileCount[h] = (fileCount[h]||0) + 1;
     return fileCount[h] <= (allCount[h]||0);
@@ -12776,7 +12782,7 @@ document.getElementById('s-cal').addEventListener('click', e=>{ if(e.target.clos
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 77;
+const APP_VERSION = 78;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 
@@ -13971,7 +13977,8 @@ function ledgerHealth(){
   add('rows', !bad.length, 'Every transaction has a date, amount and direction', bad.length ? bad.length + ' do not: they are left out of totals' : txns.length + ' checked');
   // 3 duplicates by the bank's own id
   const seen = {}, dupes = [];
-  txns.forEach(t=>{ const id = (typeof bankId === 'function') ? bankId(t) : ''; if(!id) return; if(seen[id]) dupes.push(t); else seen[id] = t; });
+  // v78: same id + direction + amount (a pump hold and its refund share an id and are not copies)
+  txns.forEach(t=>{ const id = (typeof bankKey === 'function') ? bankKey(t) : ''; if(!id) return; if(seen[id]) dupes.push(t); else seen[id] = t; });
   add('dupes', !dupes.length, 'Nothing counted twice', dupes.length ? dupes.length + ' payment' + (dupes.length === 1 ? ' appears' : 's appear') + ' twice (same bank id)' : 'No payment appears twice',
     dupes.length ? {label:'Remove the extra copies', run: ()=>{ snapshot('Removed duplicate payments'); const ids = new Set(dupes.map(t=>t.id)); txns = txns.filter(t=> !ids.has(t.id)); save(K.txns, txns); }} : null);
   // 4 accounts

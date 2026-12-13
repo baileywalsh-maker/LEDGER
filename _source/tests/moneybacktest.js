@@ -123,11 +123,16 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
     const newId = {...base, id: 'x2', note: 'TransferWise ID: CARD-999999'};                // different id, everything else equal
     const twinA = {id: 'x3', date: todayYMD(), amount: 3.1, dir: 'out', desc: 'Twin Coffee', acct: 'wgbp'};
     const twinB = {...twinA, id: 'x4'};
-    return [isDupe(sameIdNewDesc), isDupe(newId), isDupe(twinA), isDupe(twinB)];
+    // v78: a pump hold and its refund share one Wise id: both must import
+    const hold = {...base, id: 'x5', dir: 'out', amount: 99, note: 'TransferWise ID: CARD-777001'};
+    const back = {...base, id: 'x6', dir: 'in', amount: 54.37, note: 'TransferWise ID: CARD-777001'};
+    return [isDupe(sameIdNewDesc), isDupe(newId), isDupe(twinA), isDupe(twinB), isDupe(hold), isDupe(back), isDupe({...hold, id:'x7'})];
   });
   ok(dd[0] === true, 'Same bank id with a reworded description is a duplicate');
   ok(dd[1] === false, 'A different bank id is a new payment even when everything else matches');
   ok(dd[2] === false && dd[3] === false, 'Two identical coffees on one day in a file both import');
+  ok(dd[4] === false && dd[5] === false, 'v78: a pump hold and its refund share a Wise id and both import');
+  ok(dd[6] === false, 'and a file holding the same hold twice still adds it once per row');
 
   const kiosk = await q(() => { const s = mbBest(txns.find(t => t.id === 'mb-stray')); return s ? s.why.join('/') : ''; });
   ok(!/Same amount/.test(kiosk), 'A near-miss amount (pennies off) is never called "Same amount"');

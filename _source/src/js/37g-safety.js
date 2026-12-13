@@ -109,7 +109,8 @@ function ledgerHealth(){
   add('rows', !bad.length, 'Every transaction has a date, amount and direction', bad.length ? bad.length + ' do not: they are left out of totals' : txns.length + ' checked');
   // 3 duplicates by the bank's own id
   const seen = {}, dupes = [];
-  txns.forEach(t=>{ const id = (typeof bankId === 'function') ? bankId(t) : ''; if(!id) return; if(seen[id]) dupes.push(t); else seen[id] = t; });
+  // v78: same id + direction + amount (a pump hold and its refund share an id and are not copies)
+  txns.forEach(t=>{ const id = (typeof bankKey === 'function') ? bankKey(t) : ''; if(!id) return; if(seen[id]) dupes.push(t); else seen[id] = t; });
   add('dupes', !dupes.length, 'Nothing counted twice', dupes.length ? dupes.length + ' payment' + (dupes.length === 1 ? ' appears' : 's appear') + ' twice (same bank id)' : 'No payment appears twice',
     dupes.length ? {label:'Remove the extra copies', run: ()=>{ snapshot('Removed duplicate payments'); const ids = new Set(dupes.map(t=>t.id)); txns = txns.filter(t=> !ids.has(t.id)); save(K.txns, txns); }} : null);
   // 4 accounts

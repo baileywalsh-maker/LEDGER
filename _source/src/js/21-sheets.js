@@ -552,7 +552,7 @@ function findExisting(incoming, acct){
       if(Math.abs(t.amount - inc.amount) > 0.005) continue;
       if(t.date !== inc.date) continue;
       // v73: both carry the bank's id and they differ: two real payments.
-      if(typeof bankId === 'function' && bankId(t) && bankId(inc) && bankId(t) !== bankId(inc)) continue;
+      if(typeof bankKey === 'function' && bankKey(t) && bankKey(inc) && bankKey(t) !== bankKey(inc)) continue;
       used.add(t.id);
       pairs.push({existing:t, incoming:inc});
       break;
