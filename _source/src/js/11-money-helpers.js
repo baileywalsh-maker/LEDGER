@@ -151,8 +151,8 @@ const liquidTotal = ()=> accts.filter(a=>a.type!=='trading').reduce((s,a)=>s+acc
 const tradingTotal = ()=> accts.filter(a=>a.type==='trading').reduce((s,a)=>s+acctBalance(a.id),0);
 
 // ---- net worth, as it stood on a given day ----
-// Trading capital counts here. It is kept separate on the Ledger screen
-// because it is not SPENDING money, not because it is not yours.
+// v79: trading balances are left out everywhere (Bailey counts that money as
+// spent, not stored). The accounts still show and keep their own balance.
 function acctBalanceAt(id, upto){
   const b = memo('balAt:'+upto, ()=> allBalances(upto));
   return (id in b) ? b[id] : 0;
@@ -168,7 +168,7 @@ function assetValueAt(a, upto){
          (a.contribs||[]).filter(c=>c.date <= upto).reduce((t,c)=>t+(Number(c.amount)||0),0);
 }
 function netWorthAt(upto){
-  return accts.reduce((t,a)=>t+acctBalanceAt(a.id, upto), 0) +
+  return accts.reduce((t,a)=>t+(a.type==='trading' ? 0 : acctBalanceAt(a.id, upto)), 0) +
          assets.reduce((t,a)=>t+(a.covered || a.movedTo ? 0 : assetValueAt(a, upto)), 0) +
          invValueAt(upto);
 }

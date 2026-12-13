@@ -71,7 +71,7 @@ const SH='../shots/';
   await p.fill('#ci-bal-wgbp', gbp);
   ok(await v(p,()=>/Matches/.test(document.getElementById('ci-balr-wgbp').textContent)), 'matching balance shows Matches');
   await p.fill('#ci-bal-waud', '588.5'); await p.waitForTimeout(150); ok(await v(p,()=>document.activeElement.id==='ci-bal-waud'), 'typing in the next box keeps focus');
-  ok(await v(p,()=>/out/.test(document.getElementById('ci-balr-waud').textContent) && !document.querySelector('[data-acts="waud"]').hidden), 'wrong balance shows difference + Show me why');
+  ok(await v(p,()=>/new balance/.test(document.getElementById('ci-balr-waud').textContent) && !document.querySelector('[data-acts="waud"]').hidden), 'wrong balance shows difference + Show me why');
   await p.screenshot({path:SH+'v52-4-balance.png'});
   await p.click('[data-why="waud"]'); await p.waitForTimeout(600);
   ok(await v(p,()=>document.getElementById('check-backdrop').classList.contains('open') && ciCur==='lastCheck'), 'Show me why opens the balance explainer over the flow');

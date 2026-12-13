@@ -1,3 +1,9 @@
+// v79: what typing a different balance will do, said before it happens.
+function ciOff(a, v, left){
+  const d = v - acctBalance(a.id), gap = money(Math.abs(d));
+  if(left) return gap+' out · left as it is';
+  return (d > 0 ? '+' : '−')+gap+' · '+(a.type === 'cash' && d < 0 ? 'cash spent' : 'new balance');
+}
 // ============================================================
 // v52: the Sunday check-in as one guided flow. Each step is done on its own
 // screen and moves on by itself. Import and "show me why" open the existing,
@@ -269,18 +275,18 @@ const CI_VIEWS = {
         if(typed.trim() && isFinite(v)){
           const d = v - mine;
           if(Math.abs(d) < 0.01){ cls = 'res ok'; res = '✓ Matches'; }
-          else { cls = 'res off'; res = money(Math.abs(d))+' out'; off = true; }
+          else { cls = 'res off'; res = ciOff(a, v, !!ciMeta.leave[a.id]); off = true; }
         }
         return '<div class="ci-card'+(off ? ' warn-c' : '')+'" data-balcard="'+esc(a.id)+'"><div class="ci-row"><label for="ci-bal-'+esc(a.id)+'">'+esc(a.name)+'</label>'+
           '<span class="hint">Ledger says '+money(mine)+'</span></div>'+
           '<div class="money-in"><div class="box"><span>'+esc(curSym().trim())+'</span>'+
-          '<input id="ci-bal-'+esc(a.id)+'" data-bal="'+esc(a.id)+'" inputmode="decimal" autocomplete="off" placeholder="What Wise says" value="'+esc(typed)+'"></div>'+
+          '<input id="ci-bal-'+esc(a.id)+'" data-bal="'+esc(a.id)+'" inputmode="decimal" autocomplete="off" placeholder="'+(a.type==='cash' ? 'Cash you have' : 'What it says now')+'" value="'+esc(typed)+'"></div>'+
           '<div class="'+cls+'" id="ci-balr-'+esc(a.id)+'">'+res+'</div></div>'+
-          '<div class="ci-acts" data-acts="'+esc(a.id)+'"'+(off && !ciMeta.leave[a.id] ? '' : ' hidden')+'><button data-why="'+esc(a.id)+'">Show me why</button><button class="ghost2" data-leave="'+esc(a.id)+'">Leave it for now</button></div>'+
+          '<div class="ci-acts" data-acts="'+esc(a.id)+'"'+(off && !ciMeta.leave[a.id] ? '' : ' hidden')+'><button data-why="'+esc(a.id)+'">Show me why</button><button class="ghost2" data-leave="'+esc(a.id)+'">Don\'t change it</button></div>'+
           '</div>';
       };
-      return '<h1 id="ci-title">Does it match Wise?</h1>'+
-        '<p class="ci-lede">Type what Wise shows for each account right now.</p>'+
+      return '<h1 id="ci-title">What do you have?</h1>'+
+        '<p class="ci-lede">Type the real figure for each account. It becomes the new balance.</p>'+
         shown.map(card).join('')+
         (!ciMeta.showTrading && trading.length ? '<button class="ci-optional" id="ci-show-trading"><span>'+esc(trading.map(a=>a.name).join(', '))+' · trading</span><b>Add (optional)</b></button>' : '');
     },
@@ -298,7 +304,7 @@ const CI_VIEWS = {
           let off = false;
           if(!inp.value.trim() || !isFinite(v)){ r.className = 'res'; r.textContent = ''; }
           else if(Math.abs(v - mine) < 0.01){ r.className = 'res ok'; r.textContent = '✓ Matches'; }
-          else { r.className = 'res off'; r.textContent = money(Math.abs(v - mine))+' out'; off = true; ciMeta.leave[id] = false; }
+          else { ciMeta.leave[id] = false; r.className = 'res off'; r.textContent = ciOff(acctById(id), v, false); off = true; }
           if(card) card.classList.toggle('warn-c', off);
           if(acts) acts.hidden = !off;
         });
@@ -313,6 +319,7 @@ const CI_VIEWS = {
       document.querySelectorAll('[data-leave]').forEach(b=> b.onclick = ()=>{
         ciMeta.leave[b.dataset.leave] = true;
         const acts = document.querySelector('[data-acts="'+b.dataset.leave+'"]'); if(acts) acts.hidden = true;
+        const r = document.getElementById('ci-balr-'+b.dataset.leave), id = b.dataset.leave; if(r) r.textContent = ciOff(acctById(id), ciMoney(ciMeta.bal[id]), true);
       });
       const st = document.getElementById('ci-show-trading');
       if(st) st.onclick = ()=>{ ciMeta.showTrading = true; ciRender(false); };
@@ -320,8 +327,16 @@ const CI_VIEWS = {
       main.onclick = ()=>{
         const typed = Object.keys(ciMeta.bal).filter(id=> String(ciMeta.bal[id]).trim() && isFinite(ciMoney(ciMeta.bal[id])) && accts.some(a=>a.id===id));
         if(!typed.length){ ciSkip('lastCheck'); ciNext(); return; }
-        ciMeta.offAccts = typed.filter(id=> Math.abs(ciMoney(ciMeta.bal[id]) - acctBalance(id)) >= 0.01)
+        const off = typed.filter(id=> balanceMeans(id, ciMoney(ciMeta.bal[id])));
+        const take = off.filter(id=> !ciMeta.leave[id]);
+        ciMeta.offAccts = off.filter(id=> ciMeta.leave[id])
           .map(id=>({name: acctById(id).name, d: ciMoney(ciMeta.bal[id]) - acctBalance(id)}));
+        ciMeta.setAccts = [];
+        if(take.length){
+          snapshot('Sunday balance check');
+          take.forEach(id=>{ const v = ciMoney(ciMeta.bal[id]), m = applyBalance(id, v); if(m) ciMeta.setAccts.push({name: m.acct.name, v, d: m.d, spent: m.spent}); });
+          render();
+        }
         settings.lastCheck = todayYMD(); save(K.settings, settings);
         buzz();
         ciNext();
@@ -368,6 +383,7 @@ const CI_VIEWS = {
       const names = {lastImport:'Import', tag:'Sorting', lastAssetVal:'Investments', lastCheck:'Balance check', backup:'Backup'};
       ciSkipped().forEach(k=>{ if(names[k]) later.push(names[k]+' skipped'); });
       (ciMeta.offAccts||[]).forEach(o=> later.push(o.name+' is '+money(Math.abs(o.d))+' out'));
+      const fixed = (ciMeta.setAccts||[]).map(o=> o.spent ? money(Math.abs(o.d))+' cash spent' : o.name+' set to '+money(o.v));
       const unc = uncatList().length; if(unc && !ciSkipped().includes('tag')) later.push(unc+' still need a category');
       const row = (a,b)=>'<div><span>'+a+'</span><span>'+b+'</span></div>';
       return '<div class="ci-hero" style="padding-top:18px;"><div class="ic gold">'+ICON_BOOK+'</div><h1 id="ci-title">Week closed</h1>'+
@@ -380,6 +396,7 @@ const CI_VIEWS = {
           row('Net worth', money0(nwNow)+' <span style="color:'+(nwD >= 0 ? 'var(--in)' : 'var(--out)')+'; font-size:13px;">'+(nwD >= 0 ? '+' : '−')+money0(Math.abs(nwD))+'</span>')+
           row('Over budget', over.length ? '<span style="color:#e0b95f;">'+esc(over.slice(0,2).join(' · '))+'</span>' : 'Nothing')+
           (top ? row('Biggest spend', esc((top[0]==='__none' ? 'Needs a category' : catById(top[0]).name)+', '+money0(top[1]))) : '')+
+          (fixed.length ? row('Balances', esc(fixed.join(' · '))) : '')+
           (later.length ? row('Left for later', esc(later.join(' · '))) : '')+
         '</div>';
     },

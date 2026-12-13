@@ -1,6 +1,32 @@
 // ============================================================
 // Balance check
 // ============================================================
+/* v79: the figure you type becomes the balance. Bank accounts get a dated
+   correction (not a transaction, so spending and income never move). Cash is
+   physical: a shortfall was spent, so it is logged as spending. */
+function balanceMeans(id, actual){
+  const a = accts.find(x=>x.id===id);
+  const d = Math.round((Number(actual) - acctBalance(id)) * 100) / 100;
+  if(!a || !isFinite(d) || Math.abs(d) < 0.01) return null;
+  return {acct: a, d, spent: a.type === 'cash' && d < 0};
+}
+function applyBalance(id, actual){
+  const m = balanceMeans(id, actual);
+  if(!m) return null;
+  const a = m.acct, today = todayYMD();
+  // A figure dated before the account started would never count.
+  const date = (a.openingDate && a.openingDate > today) ? a.openingDate : today;
+  if(m.spent){
+    const cat = (cats.find(c=>c.id==='other') || cats.find(c=>c.kind==='spend') || {}).id || null;
+    txns.push({id: uid(), date, amount: Math.abs(m.d), dir:'out', acct: id, toAcct: null,
+      desc: 'Cash spent', cat, memo: 'Found by a balance check'});
+    save(K.txns, txns);
+  } else {
+    accts = accts.map(x=> x.id !== id ? x : Object.assign({}, x, {adj: (Array.isArray(x.adj) ? x.adj.slice() : []).concat([{date, amount: m.d}])}));
+    save(K.accts, accts);
+  }
+  return m;
+}
 document.getElementById('open-check').onclick = ()=>{
   if(accts.length===0){ alert('Add an account first: tap the gear, then Set up, then Accounts.'); return; }
   fillSelect(document.getElementById('c-acct'), accts);
@@ -36,11 +62,13 @@ document.getElementById('c-compare').onclick = ()=>{
           '</div>').join('')
       : '<p class="note" style="margin-top:10px;">Nothing in your data explains this one. The usual '+
         'cause is a transaction that has not been imported yet.</p>';
-    body += '<p class="note" style="margin-top:4px;">An adjustment only papers over the gap. Use it when the real cause can\'t be found.</p>';
+    body += '<p class="note" style="margin-top:4px;">Missing imports are worth fixing first. Otherwise use your figure below.</p>';
   }
   el.innerHTML = rows + body;
   wireDriftCauses(id, drift);
-  document.getElementById('c-fix').style.display = Math.abs(drift) < 0.01 ? 'none' : 'block';
+  const fix = document.getElementById('c-fix'), means = balanceMeans(id, actual);
+  fix.style.display = means ? 'block' : 'none';
+  if(means) fix.textContent = means.spent ? 'Log '+money(Math.abs(means.d))+' as cash spent' : 'Make '+money(actual)+' the balance';
   settings.lastCheck = todayYMD(); save(K.settings, settings);
   setTimeout(resumeWeekIfFlowing, 400);
 };
@@ -75,19 +103,15 @@ function wireDriftCauses(acctId, drift){
 
 document.getElementById('c-fix').onclick = ()=>{
   if(!checkAcct || Math.abs(checkDrift) < 0.01) return;
-  if(!confirm('Write a '+money(Math.abs(checkDrift))+' adjustment?\n\n'+
-    'This invents a transaction so the totals agree. It does not fix whatever caused the '+
-    'gap, and that cause will drift again. Only do this if you have been through the '+
-    'possible explanations above.')) return;
-  // An invented adjustment is not a wage either. It goes to Other money in for
-  // the same reason an unrecognised credit does.
-  const incomeCat = resolveCat('otherin');
-  const otherCat = (cats.find(c=>c.id==='other') || cats.find(c=>c.kind==='spend') || {}).id || null;
-  snapshot('Balance adjustment of '+money(Math.abs(checkDrift)));
-  txns.push({ id:uid(), date:todayYMD(), amount:Math.abs(checkDrift),
-    dir: checkDrift > 0 ? 'in' : 'out', acct:checkAcct, toAcct:null,
-    desc:'Balance adjustment', cat: checkDrift > 0 ? incomeCat : otherCat });
-  save(K.txns, txns);
+  const actual = Math.round((acctBalance(checkAcct) + checkDrift) * 100) / 100;
+  const m = balanceMeans(checkAcct, actual);
+  if(!m) return;
+  if(!confirm(m.spent
+    ? 'Log '+money(Math.abs(m.d))+' as cash spent?\n\nIt counts as spending today. This can be undone from More.'
+    : 'Set '+m.acct.name+' to '+money(actual)+'?\n\nSaved as a correction dated today. Spending and income stay the same. This can be undone from More.')) return;
+  snapshot('Balance check: '+m.acct.name+' to '+money(actual));
+  applyBalance(checkAcct, actual);
+  buzz();
   closeSheet('check-backdrop');
   render();
 };

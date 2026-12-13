@@ -419,3 +419,17 @@ Current version is **v56**. Everything above still holds; this is what changed.
 - Tests: new `safetytest.js` (29). cloudtest seeds with a localStorage flag; its "same day" reload
   check still flakes sometimes on file:// storage (it did on v72 too): rerun before worrying.
   Full: 337 browser + 39 sync + 20 cloud + 8 privacy.
+
+## v79: accuracy and polish
+
+- **Trading left out of net worth** (`netWorthAt`): Assets, Where it is, the history line, the goal
+  ring and summary.json. The account still shows its own balance.
+- **Balance check saves your figure** (`balanceMeans`/`applyBalance` in 24-balance-check): bank =
+  dated correction; cash short = "Cash spent" spending; "Don't change it" skips. Undo in More.
+- **$ / £ converter** (top bar): Coinbase public rate, daily bank rate as fallback, cached in
+  `ledger:fxusd`. Switch for "$ under every figure" uses the existing second-currency setting.
+- **Hide figures** (eye, top bar): blurs money on Home, Spending, Assets and the check-in.
+  Phone-only (`ledger:hidefig`).
+- Spent card: per day and no-spend days. Week strip shows the last 7 days on a Sunday. Fixed: bill
+  cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
+- Tests: new `v79test.js` (23).

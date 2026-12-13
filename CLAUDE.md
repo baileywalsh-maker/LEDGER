@@ -39,7 +39,8 @@ Read this first in any chat about Ledger. The full handover is imported below.
   the Sunday-to-Sunday check-in window `ciWindow()`), `js/37e-invest-links.js` (v74/v75: Investing
   payments shown in Assets; pick the coin and it becomes a real buy at that day's price),
   `js/37f-ledger2.js` (v76: the Ledger 2 look, laid over the old app; styles at the end of
-  `css/04-sheets.css`), `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
+  `css/04-sheets.css`), `js/37h-polish.js` (v79: $/£ converter, hide-figures eye, Spent card extras),
+  `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
   extras). The self-check that repairs damaged saves sits at the top of `js/10-start.js`.
 
 ## Running the tests
@@ -52,7 +53,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - `privacytest.js` runs from anywhere.
 - Also `compacttest.js` (v68) and `featuretest.js` (v69) in the same layout. `cloudtest.js` runs
   from inside the repo like synctest.
-- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) and `safetytest.js` (v77) in the browser layout.
+- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) and `safetytest.js` (v77) and `v79test.js` (v79) in the browser layout.
 - v77 baseline: 337 browser checks (incl. 29 safety) + 39 sync + 20 cloud backup + 8 privacy, all passing.
   cloudtest's same-day reload check can flake (file:// storage across reloads): rerun before worrying.
 
@@ -73,7 +74,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
 ## Gaps to know about (Nov 2026)
-- **Live version is v77** (pull down to refresh). The handover covers everything up to v77 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
+- **Live version is v79** (pull down to refresh). The handover covers everything up to v79 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
 - The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
 - History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
   old commits. Commit ids before that date changed.
@@ -88,3 +89,8 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Old ideas get replaced on the page, not kept. Decisions go in the handover instead.
 
 @_source/LEDGER_handover.md
+
+## How money is treated (v79, Bailey's rules)
+- **Trading balance is not counted in net worth** anywhere (he counts it as spent money).
+- **A balance check's typed figure becomes the balance.** Bank: a dated correction (`accts[].adj`),
+  not a transaction. Cash account short: a "Cash spent" transaction (spending). Cash over: correction.

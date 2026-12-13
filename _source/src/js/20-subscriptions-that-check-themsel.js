@@ -392,9 +392,9 @@ function renderNetWorth(){
   const target = freedomTarget();
 
   document.getElementById('nw-amt').innerHTML = moneyPair0(now);
-  // v63: Home's "Net position" leaves trading money out; this one counts it.
+  // v79: trading money is left out here too.
   const trd = tradingTotal();
-  document.getElementById('nw-incl').textContent = trd ? 'Includes '+money0(trd)+' trading capital. Home leaves trading out.' : '';
+  document.getElementById('nw-incl').textContent = trd ? 'Trading balance ('+money0(trd)+') is not counted.' : '';
   document.getElementById('nw-target').textContent = money0(target);
 
   const pct = target > 0 ? Math.max(0, Math.min(100, now/target*100)) : 0;

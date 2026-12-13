@@ -79,8 +79,7 @@ let l2NwCache = null;
 function l2HomeSeries(){
   const rev = window.__ledgerRev || 0, day = todayYMD();
   if(l2NwCache && l2NwCache.rev === rev && l2NwCache.day === day && l2NwCache.n === txns.length) return l2NwCache;
-  const tr = accts.filter(a=>a.type === 'trading').map(a=>a.id);
-  const at = d => { const b = allBalances(d); return netWorthAt(d) - tr.reduce((s,id)=> s + (b[id]||0), 0); };
+  const at = d => netWorthAt(d);
   const pts = [];
   const t0 = parseYMD(day);
   for(let i = 60; i >= 0; i -= 2) pts.push(at(ymd(new Date(t0.getTime() - i*864e5))));
@@ -121,8 +120,12 @@ function l2Home(){
 
   // This week, Sunday to Saturday
   const pd = l2$('payday');
-  if(pd && !l2$('l2-week')) pd.insertAdjacentHTML('afterend', '<div class="l2-sec" id="l2-week-sec"><div class="l2-sh"><h2>This week</h2><span>Sun → Sat</span></div><div class="l2-week" id="l2-week"></div></div>');
-  const today = parseYMD(todayYMD()), ws = weekStart(today);
+  if(pd && !l2$('l2-week')) pd.insertAdjacentHTML('afterend', '<div class="l2-sec" id="l2-week-sec"><div class="l2-sh"><h2 id="l2-week-h">This week</h2><span id="l2-week-r">Sun → Sat</span></div><div class="l2-week" id="l2-week"></div></div>');
+  const today = parseYMD(todayYMD()), sunday = today.getDay() === 0;
+  // v79: on a Sunday (check-in day) Sun->Sat would be six empty days, so show the last seven.
+  const ws = sunday ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6) : weekStart(today);
+  l2$('l2-week-h').textContent = sunday ? 'Last 7 days' : 'This week';
+  l2$('l2-week-r').textContent = sunday ? 'Mon → today' : 'Sun → Sat';
   const typical = Math.max(1, mt.out / Math.max(1, today.getDate()));
   const cells = [];
   for(let i = 0; i < 7; i++){
@@ -270,10 +273,9 @@ function l2Assets(){
   // where it is
   if(!l2$('l2-where')) card.insertAdjacentHTML('afterend', '<div class="l2-sec"><div class="l2-sh"><h2>Where it is</h2></div><div class="card pad" id="l2-where"></div></div>');
   const cash = accts.filter(a=> a.type !== 'trading' && !a.archived).reduce((s,a)=> s + acctBalance(a.id), 0);
-  const trade = tradingTotal();
   const inv = invTotals().value;
-  const other = now - cash - trade - inv;
-  const parts = [['Cash', cash, '#d9b44a'], ['Trading', trade, '#8fb4ff'], ['Investments', inv, '#7fe0b0'], ['Other things you own', other, '#c59bff']].filter(p=> p[1] > 0.5);
+  const other = now - cash - inv;
+  const parts = [['Cash and bank', cash, '#d9b44a'], ['Investments', inv, '#7fe0b0'], ['Other things you own', other, '#c59bff']].filter(p=> p[1] > 0.5);
   const pos = parts.reduce((s,p)=> s + p[1], 0) || 1;
   l2$('l2-where').innerHTML = parts.length ?
     '<div class="l2-alloc">'+parts.map(p=>'<i style="flex:'+p[1].toFixed(2)+';background:'+p[2]+'"></i>').join('')+'</div>'+
@@ -285,7 +287,10 @@ function l2Assets(){
 const l2RowInner = txnRowInner;
 txnRowInner = function(t){
   const html = l2RowInner(t);
-  return html.replace(/<span class="cdot"[^>]*><\/span>/, l2Mono(l2Short(t), l2TxnColour(t)));
+  // v79: unsorted rows get the same icon, dashed, so every list lines up.
+  return html.replace(/<span class="cdot( hollow| none)?"[^>]*><\/span>/, (m, k)=> k
+    ? l2Mono(l2Short(t), '#8a919c').replace('l2-mono', 'l2-mono unsorted')
+    : l2Mono(l2Short(t), l2TxnColour(t)));
 };
 
 // ---------- the top of a transaction ----------
