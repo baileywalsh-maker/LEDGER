@@ -15,8 +15,8 @@ Read this first in any chat about Ledger. The full handover is imported below.
 4. **Pull again right before pushing**, so nothing Muse did in the meantime is lost.
 5. **Every update:** run all the tests (below), add tests for anything new, bump `sw.js`
    (`ledger-vNN`), and never wipe or break data saved on his phone (new fields additive only).
-   Commit message = the version, e.g. `v67`; add a short section to
-   `_source/LEDGER_handover.md` in the same commit.
+   Commit message = the version, e.g. `v67`; add the change notes to the top of
+   `_source/HISTORY.md` in the same commit (update `LEDGER_handover.md` only if the current state changed).
 6. **Keep this file current** whenever the rules or how the app works change.
 7. **Mockups and demos:** one page only, "Ledger designs" (see below). Update it each time,
    showing the real app (screenshots of the real build), not a drawing.
