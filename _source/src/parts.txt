@@ -40,5 +40,6 @@ js/37e-invest-links.js
 js/37f-ledger2.js
 js/37g-safety.js
 js/37h-polish.js
+js/37i-sunday-alert.js
 js/38-wiring.js
 html/99-end.html

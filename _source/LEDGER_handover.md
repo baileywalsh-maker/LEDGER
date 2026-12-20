@@ -3,7 +3,7 @@
 Current state and rules only. **Full version history (v55–now) is in `_source/HISTORY.md`.**
 Open it only when you need the detail of an old change (grep for the version, function or key).
 
-Current version: **v80**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
+Current version: **v81**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
 
 ## What Ledger is
 My own money tracker. It mirrors where my money is and where it goes; it never holds money
@@ -39,6 +39,7 @@ I use it mostly on Sundays for the check-in.
 - **Safety:** self-check on open, spare copies, error log, Health check, compact undo.
 - **Sync** ("Sync" in the app): private repo `LEDGER-sync` (`ledger-sync.json`, MUSE.md,
   daily cloud backup, summary files). Token stays on the phone.
+- **Sunday alert (v81):** phone notification on Sundays via the shared reminder helper (same as COACH/Jot); switch and time in Settings → Every week.
 - **Sounds:** 8 real CC0 sounds (v70).
 
 ## Open

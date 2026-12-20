@@ -40,7 +40,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
   payments shown in Assets; pick the coin and it becomes a real buy at that day's price),
   `js/37f-ledger2.js` (v76: the Ledger 2 look, laid over the old app; styles at the end of
   `css/04-sheets.css`), `js/37h-polish.js` (v79: $/£ converter, hide-figures eye, Spent card extras),
-  `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
+  `js/37i-sunday-alert.js` (v81: Sunday alert via the shared reminder helper), `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
   extras). The self-check that repairs damaged saves sits at the top of `js/10-start.js`.
 
 ## Running the tests
@@ -74,7 +74,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
 ## Gaps to know about (Nov 2026)
-- **Live version is v80** (pull down to refresh). The handover covers everything up to v80 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
+- **Live version is v81** (pull down to refresh). The handover covers everything up to v81 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
 - The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
 - History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
   old commits. Commit ids before that date changed.

@@ -1,4 +1,4 @@
-const CACHE = 'ledger-v80';
+const CACHE = 'ledger-v81';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e=>{
@@ -7,7 +7,7 @@ self.addEventListener('install', e=>{
 
 self.addEventListener('activate', e=>{
   e.waitUntil(
-    caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
+    caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE && k!=='ledger-rem').map(k=>caches.delete(k))))
       .then(()=>self.clients.claim())
   );
 });
@@ -48,4 +48,24 @@ self.addEventListener('fetch', e=>{
       }).catch(()=>r || Response.error()))
     );
   }
+});
+
+// v81: the Sunday alert. The reminder helper sends only an id ("w-2026-12-27"); the words were
+// written by Ledger into the ledger-rem cache. iPhone needs every push to show something.
+self.addEventListener('push', e=>{
+  let d = {}; try{ d = e.data ? e.data.json() : {}; }catch(x){}
+  e.waitUntil((async()=>{
+    let msg = null;
+    try{ const c = await caches.open('ledger-rem'); const r = await c.match('./rem/' + (d.kind === 'test' ? 'test' : d.id)); if(r) msg = await r.json(); }catch(x){}
+    const title = msg ? msg.title : 'Ledger · Sunday check-in';
+    const body = msg ? msg.body : (d.kind === 'test' ? 'Sunday alerts are working.' : 'Your check-in is ready.');
+    return self.registration.showNotification(title, {body, tag: d.id || 'ledger-sunday', icon: 'icon-192.png', badge: 'icon-192.png'});
+  })());
+});
+self.addEventListener('notificationclick', e=>{
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(ws=>{
+    for(const c of ws){ if('focus' in c){ c.postMessage({type: 'open-checkin'}); return c.focus(); } }
+    return clients.openWindow('./index.html#checkin');
+  }));
 });

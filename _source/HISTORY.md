@@ -436,6 +436,22 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v81 (20 Dec 2026): Sunday alert
+
+- **Sunday alert** (`js/37i-sunday-alert.js`, Settings → Every week). A phone notification on Sundays when the
+  check-in is ready, through the same reminder helper COACH and Jot use (`jot-push` on Cloudflare; address in
+  `jot/push.json`). The helper only gets an id + time (`w-YYYY-MM-DD`); the words stay on the phone in the
+  `ledger-rem` cache (title "Ledger · Sunday check-in", body with "N to sort" when there are some). Next 8
+  Sundays at 9 am / noon / 6 pm (default) / 8 pm. A Sunday already closed (`settings.ciLast.day`) is left out.
+  Re-synced on open, on coming back to the app, when the time changes and when a check-in closes. If the helper
+  forgets the phone (404) it signs up again by itself. Tapping the alert opens the check-in (`#checkin` or a
+  message to the open app). Switch, time and "Send a test alert" in Settings.
+- Phone-only keys: `ledger:push:dev`, `ledger:push:on`, `ledger:push:hr`. Not synced, not in backups.
+- `sw.js`: push + notificationclick handlers; activate keeps the `ledger-rem` cache.
+- Needs Ledger opened from the Home Screen icon (iPhone) and notifications allowed for it.
+- Tests: new `pushtest.js` (18). functest/citest "import added" checks fail today on v80 too: the fixture's
+  fixed October dates now overlap the seed's rolling dates. Not caused by this change.
+
 ## v80: audit fixes
 
 - **Storage.** Undo history kept 10 full copies and could fill the phone. Parts that did not change
