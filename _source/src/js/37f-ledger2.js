@@ -27,7 +27,7 @@ function l2Mono(name, colour, size){
   const ch = (String(name||'').replace(/[^A-Za-z0-9]/g,'').charAt(0) || '£').toUpperCase();
   return '<span class="l2-mono'+(size ? ' '+size : '')+'" style="background:'+c+'24;color:'+c+'" aria-hidden="true">'+esc(ch)+'</span>';
 }
-function l2TxnColour(t){ return t.dir === 'in' ? 'var(--in)' : t.dir === 'transfer' ? '#8fb4ff' : (t.cat ? (catById(t.cat).colour || '#8a919c') : '#8a919c'); }
+function l2TxnColour(t){ return t.dir === 'in' ? '#7fe0b0' : t.dir === 'transfer' ? '#8fb4ff' : (t.cat ? (catById(t.cat).colour || '#8a919c') : '#8a919c'); }
 
 // ---------- the frame: big title, glass bar, floating tabs ----------
 function l2Frame(){
@@ -314,7 +314,7 @@ openTxn = function(id){
     '<div class="l2-tx-name">'+esc(name)+'</div>'+
     '<div class="l2-tx-amt fig '+(t.dir === 'in' ? 'in' : '')+'">'+(t.dir === 'in' ? '+' : t.dir === 'out' ? '−' : '')+money(t.amount)+'</div>'+
     '<div class="l2-tx-sub">'+esc(parseYMD(t.date).toLocaleDateString('en-GB',{weekday:'long', day:'numeric', month:'long'}) + (acc ? ' · ' + acc.name : ''))+'</div>'+
-    (same.length > 1 ? '<div class="l2-tx-ins">'+same.length+' times at '+esc(name)+' this month · '+money0(sameSum)+'</div>' : '');
+    (same.length > 1 ? '<div class="l2-tx-ins">'+same.length+' times at '+esc(name)+(mk === monthKey(new Date()) ? ' this month · ' : ' in '+parseYMD(t.date).toLocaleDateString('en-GB',{month:'long'})+' · ')+money0(sameSum)+'</div>' : '');
 };
 
 // ---------- Week wrapped: how the check-in ends ----------

@@ -77,7 +77,7 @@ const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') 
   r = await q(() => window.__pullRefresh());
   ok(r.did === 'offline', 'Offline: keeps what is on the phone');
 
-  const after = await q(() => JSON.stringify(Object.keys(localStorage).sort().filter(k => k.startsWith('ledger:') && !/settings|homefold|sync|invpx|lastgood|errlog|prefs-hash|damaged/.test(k)).map(k => [k, localStorage.getItem(k)])));
+  const after = await q(() => JSON.stringify(Object.keys(localStorage).sort().filter(k => k.startsWith('ledger:') && !/settings|homefold|sync|invpx|lastgood|errlog|prefs-hash|prefs-base|device|damaged/.test(k)).map(k => [k, localStorage.getItem(k)])));
   ok(before === after, 'Saved data unchanged by pulling');
   ok(errs.length === 0, 'No page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

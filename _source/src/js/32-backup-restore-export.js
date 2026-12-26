@@ -173,12 +173,12 @@ function renderRestorePreview(info){
   if(info.newer) warn.push(['bad','This backup was made by a newer Ledger. Update the app first, then restore.']);
   const lost = info.last ? txns.filter(t=>String(t.date).slice(0,10) > info.last).length : txns.length;
   if(!info.newer && lost && d.txns.length <= txns.length)
-    warn.push(['amber','This backup is older than what is on your phone. '+lost+' newer entr'+(lost===1?'y':'ies')+' here would be lost.']);
+    warn.push(['amber','This backup is older than what is on this device. '+lost+' newer entr'+(lost===1?'y':'ies')+' here would be lost.']);
   if(info.did.dropped) warn.push(['amber', info.did.dropped+' damaged entr'+(info.did.dropped===1?'y':'ies')+' in the file will be left out.']);
   if(!d.txns.length) warn.push(['amber','This backup has no transactions in it.']);
   document.getElementById('restore-body').innerHTML =
     '<div class="rs-table">'+
-      '<div class="rs-row rs-head"><span></span><b>In the file</b><b class="rs-now">On this phone</b></div>'+
+      '<div class="rs-row rs-head"><span></span><b>In the file</b><b class="rs-now">On this device</b></div>'+
       row('Saved', nice(info.saved), 'now')+
       row('Transactions', d.txns.length.toLocaleString('en-GB'), txns.length.toLocaleString('en-GB'))+
       row('Newest entry', nice(info.last), nice(myLast))+
@@ -189,7 +189,7 @@ function renderRestorePreview(info){
     '</div>'+
     warn.map(w=>'<div class="rs-warn '+w[0]+'">'+esc(w[1])+'</div>').join('')+
     (info.suite.coach ? '<div class="note" style="margin-top:10px;">Also holds COACH data. That is carried into your next backup.</div>' : '')+
-    '<div class="note" style="margin-top:10px;">What is on the phone now is kept as an undo step.</div>';
+    '<div class="note" style="margin-top:10px;">What is on this device now is kept as an undo step.</div>';
   const go = document.getElementById('restore-go');
   go.disabled = !!info.newer;
   go.style.opacity = info.newer ? '.4' : '';

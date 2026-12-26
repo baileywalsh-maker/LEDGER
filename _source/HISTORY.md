@@ -436,6 +436,38 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v82 (26 Dec 2026): Ledger 3 — computer layout, linked devices, Plan, Year
+
+- **Linked devices** (`10-start.js`, `37g-safety.js`, `37j-link.js`). Same file (`ledger-sync.json`), now safe for two at once:
+  - Sends ~2s after a change (`syncSoon`), looks every 5s while visible with an ETag (`linkPoll`), and at once on focus. One sync at a
+    time across tabs (`navigator.locks`); other tabs reload from storage events.
+  - A new, empty device takes the synced copy whole (`adopt`): its starter categories and blank settings never win. Card
+    `#link-new` on any empty device: paste the key, or press the button to try a key another of his apps already keeps on that
+    computer (same web address, so same storage). Keys are only ever sent to api.github.com, only on that press.
+  - Both changed the same account / bill / pot / asset / category: merged field by field against `st.base` (short lists kept
+    whole beside the snapshot); lists inside (`adj`, history) keep both sides' additions (`syncFields`).
+  - Edits made while an upload is under way are kept and sent next. Undo steps get the other device's changes
+    (`syncRebaseUndo`), so undo never removes what was done elsewhere. A write only happens when this device has something new.
+  - Every setting travels, each with its own time (`PREF_KEYS`, `prefs.at`). Per device: key, sync switch, alerts, sounds, hidden figures, folds.
+  - Bills that post themselves have a fixed id (`auto-<bill>-<day>`), so two devices can't post one twice.
+  - File gains `prefs.at` and `devices` ({id: {name, at}}); both optional. The small read-only copies are written 45s after the last change.
+- **Computer layout** (`37n-computer.js`, `css/06-ledger3.css`): from 1000px wide, `body.pc`. Sidebar; the phone's own cards are placed in two
+  columns (`PC_MAIN`, `PC_SIDE`, `pcArrange`) and put back in order when it narrows. Transactions table (`view-txns`: search, >50,
+  filters, sort, shift-pick, file or delete many). Ctrl+K (`openPal`) finds pages, shops, categories, actions, and adds from a
+  sentence. Keys N, /, 1-6, I, H, Esc. Drop a CSV anywhere. Payments open in a side panel.
+- **Plan** (`37l-plan.js`, `view-plan`, replaces Import on the phone's tab bar): 60-day forecast of current + cash accounts (bills on
+  their day, regular pay, `usualDay()` = 8-week average without bills), lowest point, Can I afford it, budgets with pace and per-day,
+  bills with yearly cost and "last charged", pots. Budget nudges at 80% and the Sunday streak show in Up next. Optional bill alerts
+  the evening before (`ledger:push:bills`, ids `b-YYYY-MM-DD`; `sw.js` opens Plan).
+- **Year** (`37m-year-shop.js`, `view-year`; phone: Spending → Year): in/out/kept, months, money flow, every day, categories by month, top places,
+  biggest payments. **Shop** sheet: everything at one place (`openShop`).
+- **One-line add** (`37k-quick-split.js`): "12.50 tesco yesterday", "+420 payday fri", "$20 claude", #category, @account. + opens it; Import,
+  Bill, Account and Asset sit under it.
+- **Split a payment**: each part is a real transaction; first keeps the id and `splitTotal`, others have `splitOf`. `wholeTxns()` puts them back
+  together for duplicate checks. Join back in the payment.
+- Fixed: "N times this month" on an old payment names its month; green tile behind money-in icons; "Out" arrow on narrow phones.
+- Tests: new `linktest.js` (20, two devices against a pretend GitHub) and `v82test.js` (34). wise.csv no longer collides with the seed.
+
 ## v81 (20 Dec 2026): Sunday alert
 
 - **Sunday alert** (`js/37i-sunday-alert.js`, Settings → Every week). A phone notification on Sundays when the

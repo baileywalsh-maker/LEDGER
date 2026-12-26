@@ -78,9 +78,15 @@ const bankKey = t => { const id = bankId(t); return id ? id + '|' + t.dir + '|' 
 // Duplicate check for a whole file. With an id: seen before or not. Without
 // one: counted, so a file with two identical rows adds two, never one, and a
 // re-import of that file adds none.
+// v82: a split payment is one bank row in several parts. For matching against a
+// statement it is put back together: the first part, at the full amount.
+function wholeTxns(){
+  return txns.some(t=> t.splitTotal || t.splitOf)
+    ? txns.filter(t=> !t.splitOf).map(t=> t.splitTotal ? {...t, amount: t.splitTotal} : t) : txns;
+}
 function makeDupeCheck(){
   const keys = {}, noIdCount = {}, allCount = {}, fileKey = {}, fileCount = {};
-  for(const t of txns){
+  for(const t of wholeTxns()){
     const k = bankKey(t), h = txnHash(t);
     allCount[h] = (allCount[h]||0) + 1;
     if(k) keys[k] = (keys[k]||0) + 1; else noIdCount[h] = (noIdCount[h]||0) + 1;

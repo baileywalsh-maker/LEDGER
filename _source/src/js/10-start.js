@@ -167,6 +167,24 @@ function syncSetToken(t){
     return true;
   }catch(e){ return false; }
 }
+// v82: which device this is, for "Linked with your iPhone". A random id and a
+// plain name, nothing that identifies the machine.
+function syncDevice(){
+  let id = ''; try{ id = JSON.parse(localStorage.getItem('ledger:device') || '""'); }catch(e){}
+  if(!/^d[a-z0-9]{6,}$/.test(id)){
+    id = 'd' + Math.random().toString(36).slice(2, 10).padEnd(6, '0');
+    // Only a device that syncs needs to be told apart, so nothing is stored until then.
+    if(syncEnabled()) try{ localStorage.setItem('ledger:device', JSON.stringify(id)); }catch(e){}
+  }
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  const name = /iPhone/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) ? 'iPad' : /Android/i.test(ua) ? 'phone' : 'computer';
+  return {id, name};
+}
+// The short lists, kept whole beside the snapshot so they can merge by field.
+function syncBaseOf(pack){
+  const c = v => JSON.parse(JSON.stringify(v || []));
+  return {accts: c(pack.accts), cats: c(pack.cats), assets: c(pack.assets), recur: c(pack.recur), pots: c(pack.pots)};
+}
 // The investment half of the file: trades, investment categories and the
 // tracked-by-value flags. invest.prices is a live-price cache and is
 // deliberately left out — it is rebuilt from the price feed.
@@ -205,13 +223,14 @@ function syncPackLocal(){
   try{ impmap = JSON.parse(localStorage.getItem(K.impmap)); }catch(e){ impmap = null; }
   return {
     __ledgerSync: 1, version: (st.version || 0) + 1,
-    updatedAt: new Date().toISOString(), updatedBy: 'phone',
+    updatedAt: new Date().toISOString(), updatedBy: syncDevice().name,
     schema: (typeof SCHEMA !== 'undefined' ? SCHEMA : 1),
     txns: txns, budgets: budgets, cats: cats, rules: rules,
     accts: accts, assets: assets, recur: recur,
     pots: syncPotsLocal(),
     invest: syncInvestPack(typeof invest !== 'undefined' ? invest : null),
-    impmap: impmap
+    impmap: impmap,
+    devices: {[syncDevice().id]: {name: syncDevice().name, at: new Date().toISOString()}}
   };
 }
 // v71: savings pots sync too. Read straight from storage: the pots code is
@@ -248,8 +267,41 @@ function syncStampForSave(k, v){
 // Three-way merge for one list of records with stable ids. useUpd picks the
 // newer copy when both sides changed (transactions, trades); without it the
 // phone's copy wins and the clash is reported.
-function syncMergeList(local, remote, snap, useUpd, label){
+// v82: two devices. When both changed the same account, bill, pot, asset or
+// category, it is merged field by field against `base` (what both last agreed),
+// so a balance corrected on the computer and a name changed on the phone both
+// stay. Lists inside a record (balance corrections, value history) keep what
+// each side added and drop what either side removed.
+function syncFields(b, l, r, clash){
+  const J = v => JSON.stringify(v);
+  if(J(l) === J(r)) return l;
+  if(J(l) === J(b)) return r;
+  if(J(r) === J(b)) return l;
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  if(Array.isArray(l) && Array.isArray(r)){
+    const left = list => { const m = {}; (list || []).forEach(x=>{ const k = J(x); m[k] = (m[k] || 0) + 1; }); return m; };
+    const take = (m, k) => m[k] > 0 ? (m[k]--, true) : false;
+    const inL = left(l), inB = left(Array.isArray(b) ? b : []), inB2 = left(Array.isArray(b) ? b : []);
+    const out = r.filter(x=>{ const k = J(x); return !(take(inB, k) && !take(inL, k)); });
+    const inR = left(r);
+    l.forEach(x=>{ const k = J(x); if(take(inB2, k)) return; if(take(inR, k)) return; out.push(x); });
+    if(out.length && out.every(x=> isObj(x) && typeof x.date === 'string')) out.sort((x,y)=> x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
+    return out;
+  }
+  if(isObj(l) && isObj(r)){
+    const out = {}, bb = isObj(b) ? b : {};
+    [...new Set(Object.keys(r).concat(Object.keys(l)))].forEach(k=>{
+      const v = syncFields(bb[k], l[k], r[k], clash);
+      if(v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+  clash.n++;
+  return l;
+}
+function syncMergeList(local, remote, snap, useUpd, label, base){
   snap = snap || {};
+  const baseOf = id => Array.isArray(base) ? base.find(n=> n && n.id === id) : null;
   const conflicts = [];
   const byId = {};
   (local || []).forEach(n=>{ if(n && n.id) (byId[n.id] = byId[n.id] || {}).local = n; });
@@ -267,7 +319,7 @@ function syncMergeList(local, remote, snap, useUpd, label){
     }
     if(e.remote && !e.local){
       if(!inSnap){ merged.push(e.remote); return; }                       // added over there
-      if(rHash !== inSnap){ merged.push(e.remote); conflicts.push('Kept the synced copy of “' + name + '” — it was deleted on this phone.'); return; }
+      if(rHash !== inSnap){ merged.push(e.remote); conflicts.push('Kept the synced copy of “' + name + '” — it was deleted on this device.'); return; }
       return;                                                             // deleted here, unchanged over there
     }
     if(lHash === rHash){ merged.push(e.local); return; }
@@ -275,6 +327,13 @@ function syncMergeList(local, remote, snap, useUpd, label){
     if(lChanged && !rChanged){ merged.push(e.local); return; }
     if(rChanged && !lChanged){ merged.push(e.remote); return; }
     if(!inSnap){ merged.push(e.local); return; }                          // both added it: same id, keep this phone's
+    const was = useUpd ? null : baseOf(id);
+    if(was){
+      const clash = {n: 0};
+      merged.push(syncFields(was, e.local, e.remote, clash));
+      if(clash.n) conflicts.push('“' + name + '” was changed on both devices — kept this one’s.');
+      return;
+    }
     if(useUpd){
       const lUpd = (e.local.upd || 0), rUpd = (e.remote.upd || 0);
       const pick = rUpd > lUpd ? e.remote : e.local;
@@ -282,7 +341,7 @@ function syncMergeList(local, remote, snap, useUpd, label){
       conflicts.push('“' + name + '” was changed in both places — kept the newer copy.');
     }else{
       merged.push(e.local);
-      conflicts.push('“' + name + '” was changed in both places — kept this phone’s copy.');
+      conflicts.push('“' + name + '” was changed in both places — kept this device’s copy.');
     }
   });
   return {list: merged, conflicts: conflicts};
@@ -310,7 +369,7 @@ function syncMergeMap(local, remote, snap, label){
     }
     if(inR && !inL){
       if(!inSnap){ out[k] = remote[k]; return; }                         // added over there
-      if(rHash !== snap[k]){ out[k] = remote[k]; conflicts.push('Kept the synced ' + label + ' for “' + String(k).slice(0, 40) + '” — it was deleted on this phone.'); return; }
+      if(rHash !== snap[k]){ out[k] = remote[k]; conflicts.push('Kept the synced ' + label + ' for “' + String(k).slice(0, 40) + '” — it was deleted on this device.'); return; }
       return;                                                            // deleted here, unchanged over there
     }
     if(lHash === rHash){ out[k] = local[k]; return; }
@@ -318,7 +377,7 @@ function syncMergeMap(local, remote, snap, label){
     if(lChanged && !rChanged){ out[k] = local[k]; return; }
     if(rChanged && !lChanged){ out[k] = remote[k]; return; }
     out[k] = local[k];
-    conflicts.push('The ' + label + ' for “' + String(k).slice(0, 40) + '” was changed in both places — kept this phone’s.');
+    conflicts.push('The ' + label + ' for “' + String(k).slice(0, 40) + '” was changed in both places — kept this device’s.');
   });
   return {map: out, conflicts: conflicts};
 }
@@ -334,19 +393,20 @@ function syncMergeRules(local, remote, snapHash){
 }
 // Three-way merge: local (this phone) vs remote (the private repo),
 // against the snapshot from the last good sync. Returns {pack, conflicts}.
-function syncMerge(local, remote, snap){
+function syncMerge(local, remote, snap, base){
+  base = base || {};
   snap = snap || {txns:{}, budgets:{}, cats:{}, rules:'', accts:{}, assets:{}, recur:{}, pots:{},
     invest:{trades:{}, cats:{}, byValue:{}}, impmap:''};
   const conflicts = [];
   const mTxns = syncMergeList(local.txns, remote.txns, snap.txns, true, 'transaction');
-  const mCats = syncMergeList(local.cats, remote.cats, snap.cats, false, 'category');
-  const mAccts = syncMergeList(local.accts, remote.accts, snap.accts, false, 'account');
-  const mAssets = syncMergeList(local.assets, remote.assets, snap.assets, false, 'asset');
-  const mRecur = syncMergeList(local.recur, remote.recur, snap.recur, false, 'subscription');
+  const mCats = syncMergeList(local.cats, remote.cats, snap.cats, false, 'category', base.cats);
+  const mAccts = syncMergeList(local.accts, remote.accts, snap.accts, false, 'account', base.accts);
+  const mAssets = syncMergeList(local.assets, remote.assets, snap.assets, false, 'asset', base.assets);
+  const mRecur = syncMergeList(local.recur, remote.recur, snap.recur, false, 'subscription', base.recur);
   // A file with no pots list at all (written before v71) means "doesn't know
   // about pots", never "every pot was deleted": keep this phone's.
   const mPots = Array.isArray(remote.pots)
-    ? syncMergeList(local.pots, remote.pots, snap.pots || {}, false, 'savings pot')
+    ? syncMergeList(local.pots, remote.pots, snap.pots || {}, false, 'savings pot', base.pots)
     : {list: Array.isArray(local.pots) ? local.pots : [], conflicts: []};
   const mTrades = syncMergeList(local.invest && local.invest.trades, remote.invest && remote.invest.trades, snap.invest && snap.invest.trades, true, 'investment entry');
   const mInvCats = syncMergeList(local.invest && local.invest.cats, remote.invest && remote.invest.cats, snap.invest && snap.invest.cats, false, 'investment category');
@@ -366,22 +426,24 @@ function syncMerge(local, remote, snap){
     const lChanged = syncHash(JSON.stringify(local.impmap)) !== snap.impmap;
     const rChanged = syncHash(JSON.stringify(remote.impmap)) !== snap.impmap;
     if(rChanged && !lChanged) impmap = remote.impmap;
-    else if(lChanged && rChanged) conflicts.push('The remembered CSV columns were changed in both places — kept this phone’s.');
+    else if(lChanged && rChanged) conflicts.push('The remembered CSV columns were changed in both places — kept this device’s.');
   }
   return {
     pack: {
       __ledgerSync: 1, version: Math.max(local.version || 0, remote.version || 0) + 1,
-      updatedAt: new Date().toISOString(), updatedBy: 'phone',
+      updatedAt: new Date().toISOString(), updatedBy: syncDevice().name,
       schema: local.schema || remote.schema || 1,
       txns: mTxns.list, budgets: mBudgets.map, cats: mCats.list, rules: mRules.list,
       accts: mAccts.list, assets: mAssets.list, recur: mRecur.list, pots: mPots.list,
       invest: {trades: mTrades.list, cats: mInvCats.list, byValue: mByValue.map},
-      impmap: impmap
+      impmap: impmap,
+      devices: Object.assign({}, remote.devices, local.devices)
     },
     conflicts: conflicts
   };
 }
-function syncApply(pack){
+const syncMergeCore = syncMerge;
+function syncApply(pack, opts){
   syncApplying = true;
   try{
     txns = Array.isArray(pack.txns) ? pack.txns : txns;
@@ -484,6 +546,23 @@ function paintSync(){
 }
 // The main sync. Quiet when automatic (opening the app, leaving it);
 // chatty when you tap Sync now. Returns a small result for tests.
+// v82: undo on a linked device. Each saved undo step gets the other device's
+// changes too, so undoing something here never takes back what was done there.
+function syncRebaseUndo(remote, st){
+  if(!st.snapshot || typeof loadUndoStack !== 'function') return;
+  const stack = loadUndoStack();
+  if(!stack.length) return;
+  stack.forEach(s=>{
+    const step = {txns: s.txns || [], budgets: s.budgets || {}, cats: s.cats || [], rules: s.rules || [], accts: s.accts || [],
+      assets: s.assets || [], recur: s.recur || [], pots: Array.isArray(s.pots) ? s.pots : (st.base && st.base.pots) || [],
+      invest: s.invest || {trades: [], cats: [], byValue: {}}};
+    const m = syncMergeCore(step, remote, st.snapshot, st.base).pack;
+    s.txns = m.txns; s.budgets = m.budgets; s.cats = m.cats; s.rules = m.rules; s.accts = m.accts;
+    s.assets = m.assets; s.recur = m.recur; if(Array.isArray(s.pots)) s.pots = m.pots;
+    if(s.invest) s.invest = Object.assign({}, s.invest, m.invest);
+  });
+  writeUndo(stack);
+}
 async function syncNow(opts){
   opts = opts || {};
   if(syncBusy) return {ok:false, reason:'busy'};
@@ -508,50 +587,80 @@ async function syncNow(opts){
       if(!opts.quiet) showToast(st.lastError);
       return {ok:false, reason:e.code};
     }
-    const local = syncPackLocal();
+    // A copy, not the live lists: you can go on editing while this uploads.
+    const local = JSON.parse(JSON.stringify(syncPackLocal()));
     if(!fetched.pack){
       // First sync ever: this phone's Ledger becomes the synced copy.
       const sha = await syncPut(token, local, null);
-      const ns = {version:local.version, sha:sha, snapshot:syncSnapOf(local), lastSync:new Date().toISOString(), lastError:null, conflicts:[]};
+      const ns = {version:local.version, sha:sha, snapshot:syncSnapOf(local), base:syncBaseOf(local), lastSync:new Date().toISOString(), lastError:null, conflicts:[]};
       syncSaveState(ns); paintSync(); render();
       if(!opts.quiet) showToast('Synced — ' + local.txns.length + ' transactions synced');
       return {ok:true, pushed:local.txns.length, pulled:0, conflicts:[]};
     }
     const remote = fetched.pack;
+    // v82: a new device with nothing on it takes the synced copy whole. Its
+    // blank settings and starter categories must never win over real ones.
+    if(!st.snapshot && !local.txns.length && !local.accts.length){
+      syncApply(remote, {adopt: true});
+      const now = syncPackLocal();
+      now.version = remote.version || 1;
+      now.devices = Object.assign({}, remote.devices, now.devices);
+      let sha = fetched.sha;
+      try{ sha = await syncPut(token, now, sha); }catch(e){ /* the next sync writes it */ }
+      syncSaveState({version:now.version, sha:sha, snapshot:syncSnapOf(remote), base:syncBaseOf(remote), devices:now.devices, lastSync:new Date().toISOString(), lastError:null, conflicts:[]});
+      paintSync(); render();
+      if(!opts.quiet) showToast('Linked. ' + txns.length + ' transactions came in');
+      return {ok:true, pushed:0, pulled:txns.length, adopted:true, conflicts:[]};
+    }
     const localChanged = syncLocalChanged(st);
     // Changed remotely if the remote copy no longer matches the snapshot —
     // version numbers alone are not trusted, Muse may write any version.
     const remoteChanged = !st.snapshot || !syncSnapEqual(syncSnapOf(remote), st.snapshot);
     if(!localChanged && !remoteChanged){
+      st.sha = fetched.sha; st.devices = Object.assign({}, st.devices, remote.devices);
       st.lastSync = new Date().toISOString(); st.lastError = null; syncSaveState(st); paintSync();
       if(!opts.quiet) showToast('Already up to date');
       return {ok:true, pushed:0, pulled:0, conflicts:[]};
     }
-    let merged = syncMerge(local, remote, st.snapshot);
-    let sha = fetched.sha, tries = 0;
-    while(tries < 2){
-      try{ sha = await syncPut(token, merged.pack, sha); break; }
+    let other = remote;
+    let merged = syncMerge(local, other, st.snapshot, st.base);
+    let sha = fetched.sha, tries = 0, wrote = false;
+    // Only write when this device has something the synced copy does not, so
+    // two linked devices never bounce the same change back and forth.
+    while(tries < 4 && !syncSnapEqual(syncSnapOf(merged.pack), syncSnapOf(other))){
+      try{ sha = await syncPut(token, merged.pack, sha); wrote = true; break; }
       catch(e){
-        if(e.code !== 'conflict' || tries) throw e;
+        if(e.code !== 'conflict' || tries >= 3) throw e;
         tries++;
+        await new Promise(r=> setTimeout(r, 250 * tries + Math.random() * 300));
         const again = await syncFetch(token);
         if(!again.pack) throw e;
-        merged = syncMerge(syncPackLocal(), again.pack, st.snapshot);
+        other = again.pack;
+        merged = syncMerge(local, other, st.snapshot, st.base);
         sha = again.sha;
       }
     }
+    if(!wrote) merged.pack.version = other.version || merged.pack.version;
     const before = txns.length;
-    syncApply(merged.pack);
-    const ns = {version:merged.pack.version, sha:sha, snapshot:syncSnapOf(merged.pack),
+    // Anything you changed while it was uploading goes on top, and is sent next.
+    const now = syncPackLocal();
+    const during = !syncSnapEqual(syncSnapOf(now), syncSnapOf(local));
+    const sent = {snapshot: syncSnapOf(merged.pack), base: syncBaseOf(merged.pack)};
+    if(remoteChanged || tries) try{ syncRebaseUndo(other, st); }catch(e){}
+    if(remoteChanged || tries || during || merged.conflicts.length)
+      syncApply(during ? syncMerge(now, merged.pack, syncSnapOf(local), syncBaseOf(local)).pack : merged.pack);
+    const ns = {version:merged.pack.version, sha:sha, snapshot:sent.snapshot, base:sent.base, devices:merged.pack.devices,
       lastSync:new Date().toISOString(), lastError:null, conflicts:merged.conflicts};
-    syncSaveState(ns); paintSync(); render();
+    syncSaveState(ns); paintSync();
+    if(remoteChanged || tries || during) render();
+    if(during) syncSoon();
     const pulled = merged.pack.txns.length - before;
     if(!opts.quiet){
       showToast(merged.conflicts.length ? 'Synced — kept the newer copy of ' + merged.conflicts.length + ' thing' + (merged.conflicts.length > 1 ? 's' : '') + ' changed in both places'
         : pulled > 0 ? 'Synced — ' + pulled + ' transaction' + (pulled > 1 ? 's' : '') + ' came in'
         : 'Synced');
     }
-    return {ok:true, pushed:localChanged ? 1 : 0, pulled:pulled, conflicts:merged.conflicts};
+    return {ok:true, pushed:wrote ? 1 : 0, pulled:pulled, changed:remoteChanged, conflicts:merged.conflicts};
   }catch(e){
     const st = syncState();
     st.lastError = e.code === 'auth' ? 'GitHub did not accept the token — check it, or make a new one'
@@ -565,23 +674,23 @@ async function syncNow(opts){
 function syncSoon(){
   if(syncApplying || !syncEnabled() || !syncToken()) return;
   clearTimeout(syncSoonTimer);
-  syncSoonTimer = setTimeout(()=>{ syncNow({auto:true, quiet:true}); }, 8000);
+  syncSoonTimer = setTimeout(()=>{ syncNow({auto:true, quiet:true}); }, 1800);
 }
 // Settings wiring for sync. Runs at load; the Settings sheet exists by then.
 document.getElementById('t-sync').onclick = ()=>{
   settings.syncEnabled = !syncEnabled(); save(K.settings, settings); paintSync();
-  if(settings.syncEnabled && !syncToken()) showToast('Paste your sync token below, then tap Sync now');
+  if(settings.syncEnabled && !syncToken()) showToast('Paste your sync key below, then tap Sync now');
   else if(settings.syncEnabled) syncNow({auto:true, quiet:true});
 };
 document.getElementById('sync-token').onchange = e=>{
   const v = e.target.value.trim();
-  if(v){ syncSetToken(v); showToast('Token saved — it stays on this phone'); }
+  if(v){ syncSetToken(v); showToast('Key saved — it stays on this device'); }
   else syncSetToken(null);
   paintSync();
 };
 document.getElementById('sync-now').onclick = ()=>{ syncNow({manual:true}); };
 document.getElementById('sync-forget').onclick = ()=>{
-  if(!confirm('Remove the sync token? Sync switches off too. Your money stays on this phone.')) return;
+  if(!confirm('Remove the sync token? Sync switches off too. Your money stays on this device.')) return;
   syncSetToken(null); settings.syncEnabled = false; save(K.settings, settings);
   const st = syncState(); st.lastError = null; syncSaveState(st);
   paintSync(); showToast('Sync is off and the token is gone');

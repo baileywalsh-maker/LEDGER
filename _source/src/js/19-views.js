@@ -27,10 +27,11 @@ function searchTxns(q){
 const TXN_PAGE = 120, TXN_FIRST = 8;   // v68: 8 first, then the rest on a tap
 let txnPageSize = TXN_FIRST;
 
+const VIEWS = ['home','txns','spend','plan','assets','year','more'];   // v82
 function switchView(v){
   const changed = currentView !== v;
   currentView = v;
-  ['home','spend','assets','more'].forEach(x=>{
+  VIEWS.forEach(x=>{
     document.getElementById('view-'+x).style.display = x===v ? 'block' : 'none';
   });
   document.querySelectorAll('.tabs button').forEach(b=>{

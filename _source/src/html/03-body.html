@@ -293,6 +293,11 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   <button class="btn ghost" id="add-asset-btn">Add an asset</button>
 </div>
 
+<!-- ================= v82: PLAN, YEAR, and the computer's TRANSACTIONS table ================= -->
+<div id="view-plan" style="display:none;"></div>
+<div id="view-year" style="display:none;"></div>
+<div id="view-txns" style="display:none;"></div>
+
 <!-- ================= MORE ================= -->
 <div id="view-more" style="display:none;">
   <!-- v55: Settings as six groups. Each opens its own sheet, so the page itself stays short. -->
@@ -304,7 +309,7 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
     <button class="set-cat" data-set="data" style="--c:#c3c8cf"><span class="sc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span class="sc-t"><b>Your data</b><small id="sc-data"></small></span><svg class="sc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="set-cat" data-set="fix" style="--c:#f0a77c"><span class="sc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span><span class="sc-t"><b>Fix things</b><small id="sc-fix"></small></span><svg class="sc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
-  <p class="note set-foot">Ledger only tracks money and never touches your bank. It all lives on this phone, so back up weekly.</p>
+  <p class="note set-foot">Ledger only tracks money and never touches your bank. Your data lives on your own devices and in your private GitHub copy.</p>
   <input type="file" id="restore-file" accept=".json" style="display:none;">
   <!-- retired rows: kept, hidden, so nothing that refers to them breaks -->
   <div hidden class="retired">
@@ -380,12 +385,13 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
     <div class="lrow"><div><div class="d1">Sync</div><div class="d2" id="sync-state">Off</div></div>
       <div class="amtcol"><button id="t-sync" class="chip" role="switch" aria-checked="false" aria-label="Sync">Off</button></div></div>
     <div id="sync-setup" style="display:none; padding:0 16px 16px;">
-      <p class="note" style="margin:8px 0;">Keeps everything in Ledger copied to your private GitHub repo, backed up every day and ready for any other app or helper you connect there. Your token and COACH data never sync.</p>
-      <input class="field" type="password" id="sync-token" placeholder="Paste your GitHub token here" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%; margin:4px 0 10px;">
-      <p class="note" style="margin:0 0 10px;">A GitHub token for the private ledger-sync repo only. It stays on this phone and is never backed up.</p>
+      <p class="note" style="margin:8px 0;">Your phone and computer show the same Ledger. A change on one appears on the other in a few seconds, and everything is backed up every day.</p>
+      <div id="link-devices"></div>
+      <input class="field" type="password" id="sync-token" placeholder="Paste your sync key" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%; margin:4px 0 10px;">
+      <p class="note" style="margin:0 0 10px;">A GitHub key for the private ledger-sync repo. It stays on this device and is never backed up.</p>
       <div style="display:flex; gap:8px;">
         <button class="btn soft" id="sync-now" style="flex:1;">Sync now</button>
-        <button class="btn soft" id="sync-forget" style="flex:1;">Remove token</button>
+        <button class="btn soft" id="sync-forget" style="flex:1;">Remove key</button>
       </div>
       <p class="note" id="sync-conflicts" style="margin:10px 0 0; display:none;"></p>
     </div>

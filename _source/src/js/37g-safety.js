@@ -59,7 +59,7 @@ function ledgerBanner(id, tone, html, actions){
 }
 window.ledgerSaveFailed = function(key){
   ledgerLog('Could not save ' + key, 'save');
-  ledgerBanner('l2-savefail', 'bad', '<b>Your last change could not be saved.</b> The phone may be out of space. Back up now so nothing is lost.',
+  ledgerBanner('l2-savefail', 'bad', '<b>Your last change could not be saved.</b> This device may be out of space. Back up now so nothing is lost.',
     [['Back up', ()=>{ try{ document.getElementById('bk-pill').click(); }catch(e){} }], ['Health check', ()=> openHealth()]]);
 };
 setTimeout(()=>{
@@ -102,7 +102,7 @@ function ledgerHealth(){
   add('store', !damaged && !lost.length, 'Saved data reads back whole',
     lost.length ? lost.length + ' could not be repaired: restore a cloud backup' : healed.length ? 'Repaired on open from your copy of ' + fmtDay(healed[0].from) : 'Everything parses and has the right shape');
   let lg = null; try{ lg = JSON.parse(localStorage.getItem('ledger:lastgood') || 'null'); }catch(e){}
-  add('spare', !!lg, 'Spare copy on this phone', lg ? 'From ' + fmtDay(lg.day) + (localStorage.getItem('ledger:lastgood2') ? ', plus the day before' : '') : 'Made a few seconds after Ledger opens',
+  add('spare', !!lg, 'Spare copy on this device', lg ? 'From ' + fmtDay(lg.day) + (localStorage.getItem('ledger:lastgood2') ? ', plus the day before' : '') : 'Made a few seconds after Ledger opens',
     lg ? null : {label:'Make one now', run: ()=>{ ledgerKeepGood(true); }});
   // 2 rows that make no sense
   const bad = txns.filter(t=> !t || !/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||'')) || !(Number(t.amount) > 0) || !['in','out','transfer'].includes(t.dir));
@@ -110,7 +110,7 @@ function ledgerHealth(){
   // 3 duplicates by the bank's own id
   const seen = {}, dupes = [];
   // v78: same id + direction + amount (a pump hold and its refund share an id and are not copies)
-  txns.forEach(t=>{ const id = (typeof bankKey === 'function') ? bankKey(t) : ''; if(!id) return; if(seen[id]) dupes.push(t); else seen[id] = t; });
+  wholeTxns().forEach(t=>{ const id = (typeof bankKey === 'function') ? bankKey(t) : ''; if(!id) return; if(seen[id]) dupes.push(t); else seen[id] = t; });
   add('dupes', !dupes.length, 'Nothing counted twice', dupes.length ? dupes.length + ' payment' + (dupes.length === 1 ? ' appears' : 's appear') + ' twice (same bank id)' : 'No payment appears twice',
     dupes.length ? {label:'Remove the extra copies', run: ()=>{ snapshot('Removed duplicate payments'); const ids = new Set(dupes.map(t=>t.id)); txns = txns.filter(t=> !ids.has(t.id)); save(K.txns, txns); }} : null);
   // 4 accounts
@@ -190,46 +190,88 @@ async function paintHealth(){
 })();
 
 // ---------- Sync: settings too, retries, a guard, small readable copies ----------
-const PREF_KEYS = ['freedom', 'freedomTargets', 'currency', 'secondary'];
-function prefsOf(s){ const p = {}; PREF_KEYS.forEach(k=>{ if(s[k] !== undefined) p[k] = s[k]; }); return p; }
+// v82: everything you set travels, each with its own time, so the newest choice
+// wins setting by setting. Left on each device on purpose: the sync key and
+// switch, alerts, sounds, haptics, hidden figures and which sections are folded.
+const PREF_KEYS = ['freedom', 'freedomTargets', 'currency', 'secondary', 'secPrev', 'goals', 'nwMilestone', 'autoPost',
+  'ciLast', 'ciSkip', 'ciAcct', 'weekStreak', 'weekStreakWeek', 'weekDismissed', 'weekSnooze', 'monthsComplete', 'monthDismissed', 'monthSnooze',
+  'lastCheck', 'lastImport', 'lastInvImport', 'lastAssetVal', 'lastBackup', 'closeBal', 'importSigs', 'invCur', 'subDeclined', 'rateBoard', 'fxLog', 'fxFixes', 'plan'];
+const PREF_BASE = 'ledger:prefs-base';
+function prefsOf(s){ const p = {}; PREF_KEYS.forEach(k=>{ if(s[k] !== undefined && s[k] !== null) p[k] = s[k]; }); return p; }
+function prefHashes(p){ const h = {}; PREF_KEYS.forEach(k=>{ h[k] = p[k] === undefined ? '' : syncHash(JSON.stringify(p[k])); }); return h; }
 function prefsStamp(){
-  const h = syncHash(JSON.stringify(prefsOf(settings)));
-  if(localStorage.getItem('ledger:prefs-hash') !== h){
-    localStorage.setItem('ledger:prefs-hash', h);
-    settings.prefsUpd = Date.now();
+  let base = null; try{ base = JSON.parse(localStorage.getItem(PREF_BASE) || 'null'); }catch(e){}
+  const h = prefHashes(prefsOf(settings)), at = Object.assign({}, settings.prefsAt);
+  let ch = !base;
+  PREF_KEYS.forEach(k=>{
+    if(base ? h[k] !== (base[k] || '') : (h[k] && !at[k])){ at[k] = base ? Date.now() : (settings.prefsUpd || 1); ch = true; }
+  });
+  if(ch){
+    settings.prefsAt = at;
+    settings.prefsUpd = Math.max(settings.prefsUpd || 0, ...Object.values(at));
+    localStorage.setItem(PREF_BASE, JSON.stringify(h));
     try{ localStorage.setItem(K.settings, JSON.stringify(settings)); }catch(e){}
   }
-  return settings.prefsUpd || 0;
+  return at;
+}
+function prefsMerge(a, b){
+  if(!a || !b) return a || b || undefined;
+  const at = {}, out = {}, A = a.at || {}, B = b.at || {};
+  // A file written before v82 has one time for the lot.
+  const when = (p, P, k)=> P[k] || (p[k] !== undefined ? (p.at ? 1 : p.upd || 1) : 0);
+  PREF_KEYS.forEach(k=>{
+    const ta = when(a, A, k), tb = when(b, B, k);
+    if(!ta && !tb) return;
+    const v = tb > ta ? b[k] : a[k];
+    at[k] = Math.max(ta, tb);
+    if(v !== undefined && v !== null) out[k] = v;
+  });
+  out.at = at; out.upd = Math.max(a.upd || 0, b.upd || 0);
+  return out;
 }
 const syncPackLocalBase = syncPackLocal;
 syncPackLocal = function(){
   const p = syncPackLocalBase();
-  try{ p.prefs = Object.assign(prefsOf(settings), {upd: prefsStamp()}); }catch(e){}
+  try{ const at = prefsStamp(); p.prefs = Object.assign(prefsOf(settings), {at, upd: settings.prefsUpd || 0}); }catch(e){}
   return p;
 };
 const syncSnapOfBase = syncSnapOf;
 syncSnapOf = function(pack){
-  const s = syncSnapOfBase(pack);
-  s.prefs = pack && pack.prefs ? syncHash(JSON.stringify(pack.prefs)) : '';
+  const s = syncSnapOfBase(pack), p = pack && pack.prefs;
+  s.prefs = p ? JSON.stringify(prefHashes(p)) : '';
   return s;
 };
 const syncMergeBase = syncMerge;
-syncMerge = function(local, remote, snap){
-  const m = syncMergeBase(local, remote, snap);
-  const a = local && local.prefs, b = remote && remote.prefs;
-  m.pack.prefs = (a && b) ? ((b.upd || 0) > (a.upd || 0) ? b : a) : (a || b || undefined);
+syncMerge = function(local, remote, snap, base){
+  const m = syncMergeBase(local, remote, snap, base);
+  m.pack.prefs = prefsMerge(local && local.prefs, remote && remote.prefs);
   return m;
 };
 const syncApplyBase = syncApply;
-syncApply = function(pack){
-  syncApplyBase(pack);
+syncApply = function(pack, opts){
+  syncApplyBase(pack, opts);
   const p = pack && pack.prefs;
-  if(p && (p.upd || 0) > (settings.prefsUpd || 0)){
-    PREF_KEYS.forEach(k=>{ if(p[k] !== undefined) settings[k] = p[k]; });
-    settings.prefsUpd = p.upd;
-    localStorage.setItem('ledger:prefs-hash', syncHash(JSON.stringify(prefsOf(settings))));
+  if(p){
+    const at = p.at || {}, mine = settings.prefsAt || {}, adopt = opts && opts.adopt;
+    PREF_KEYS.forEach(k=>{
+      const t = at[k] || (p[k] !== undefined ? (p.at ? 1 : p.upd || 1) : 0);
+      if(!t || (!adopt && t < (mine[k] || 0))) return;
+      if(p[k] === undefined) delete settings[k]; else settings[k] = p[k];
+      mine[k] = t;
+    });
+    settings.prefsAt = mine;
+    settings.prefsUpd = Math.max(settings.prefsUpd || 0, p.upd || 0);
+    localStorage.setItem(PREF_BASE, JSON.stringify(prefHashes(prefsOf(settings))));
     save(K.settings, settings);
   }
+  // A bill both devices posted, or one the other device already saw at the bank.
+  try{
+    const seen = {}, n = txns.length;
+    const list = txns.filter(t=>{ if(!t.auto || !t.recurId) return true; const k = t.recurId + '|' + t.dueFor; if(seen[k]) return false; seen[k] = 1; return true; });
+    if(list.length !== n){ txns = list; save(K.txns, txns); }
+    reconcileAutoPosted();
+  }catch(e){}
+  try{ if(typeof pushSync === 'function') setTimeout(()=> pushSync(false), 400); }catch(e){}
 };
 // Never push a file that has lost most of the transactions the last sync had.
 const syncPutBase = syncPut;
@@ -249,7 +291,7 @@ let syncRetryN = 0, syncRetryT = null;
 const syncNowBase = syncNow;
 syncNow = async function(opts){
   const r = await syncNowBase(opts);
-  if(r && r.ok){ syncRetryN = 0; clearTimeout(syncRetryT); try{ syncMirror(); }catch(e){} }
+  if(r && r.ok){ syncRetryN = 0; clearTimeout(syncRetryT); if(r.pushed) mirrorSoon(); }
   else if(r && (r.reason === 'offline' || r.reason === 'http' || r.reason === 'conflict') && syncRetryN < 4){
     clearTimeout(syncRetryT);
     syncRetryT = setTimeout(()=> syncNow({auto:true, quiet:true}), [15, 60, 300, 900][syncRetryN++] * 1000);
@@ -262,6 +304,10 @@ window.addEventListener('online', ()=>{ if(syncEnabled()){ syncRetryN = 0; syncN
 //   ledger/summary.json  accounts, balances, last 3 months, bills, pots, health
 //   ledger/txns-YYYY-MM.json  one month of transactions each
 // Only files whose contents changed are written. The main file stays the one to edit.
+// v82: written a little after the last change, so a burst of edits is one copy.
+let mirrorT = null;
+function mirrorSoon(){ clearTimeout(mirrorT); mirrorT = setTimeout(()=>{ try{ syncMirror(); }catch(e){} }, 45000); }
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && mirrorT){ clearTimeout(mirrorT); mirrorT = null; try{ syncMirror(); }catch(e){} } });
 let syncMirrorBusy = false;
 async function syncMirror(){
   if(syncMirrorBusy || !syncEnabled() || !syncToken() || window.__noMirror) return 0;

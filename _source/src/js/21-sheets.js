@@ -17,7 +17,8 @@ function playSheetExit(bd){
     const a = bd.animate([{opacity:1},{opacity:0}], {duration:190, easing:'ease-out'});
     a.onfinish = done;
     if(sheet && typeof sheet.animate === 'function'){
-      sheet.animate([{transform:'translateY(0)'},{transform:'translateY(100%)'}],
+      const pc = document.body.classList.contains('pc');
+      sheet.animate(pc ? [{opacity:1, transform:'none'},{opacity:0, transform:'scale(.98)'}] : [{transform:'translateY(0)'},{transform:'translateY(100%)'}],
                     {duration:210, easing:'cubic-bezier(.32,.72,.28,1)'});
     }
     // If onfinish never lands — a backgrounded tab, an interrupted animation —

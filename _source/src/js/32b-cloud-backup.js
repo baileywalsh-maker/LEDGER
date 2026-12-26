@@ -113,7 +113,7 @@ async function openCloudPutBack(){
     body.innerHTML = '<div class="card">' + days.map((x, i) =>
       '<div class="lrow tap" data-cloudsha="' + esc(x.sha) + '"><div><div class="d1">' + nice(x.day) + '</div>' +
       (i === 0 ? '<div class="d2">Newest</div>' : '') + '</div><div class="amtcol"><i class="ti ti-chevron-right" style="color:var(--text3)"></i></div></div>').join('') + '</div>' +
-      '<p class="note" style="margin:8px 2px 0;">You see what\'s in it next to what\'s on your phone before anything changes.</p>';
+      '<p class="note" style="margin:8px 2px 0;">You see what\'s in it next to what\'s here before anything changes.</p>';
     body.querySelectorAll('[data-cloudsha]').forEach(row => row.onclick = async ()=>{
       row.querySelector('.d1').textContent += ' · opening…';
       try{

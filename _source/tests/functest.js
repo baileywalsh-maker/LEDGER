@@ -51,13 +51,13 @@ const dump = page => page.evaluate(()=>{ const o={}; for(let i=0;i<localStorage.
   await p.evaluate(()=>closeSheet('sort-backdrop')); await p.waitForTimeout(300);
   await p.click('#l2-tabs [data-l2v="home"]');
   await p.click('#l2-add'); await p.waitForTimeout(300);
-  ok(await p.evaluate(()=>document.getElementById('add-backdrop').classList.contains('open')), 'Add opens add sheet');
-  await p.evaluate(()=>closeSheet('add-backdrop')); await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>document.getElementById('txn-backdrop').classList.contains('open') && !document.getElementById('t-quick-wrap').hidden), 'Add opens the one-line add');
+  await p.evaluate(()=>(closeSheet('add-backdrop'),closeSheet('txn-backdrop'))); await p.waitForTimeout(300);
   ok(await p.evaluate(()=>document.getElementById('bk-pill').textContent==='Safe'), 'backup pill says Safe (backed up 3 days ago)');
   ok(await p.evaluate(()=>document.querySelector('#week-chip').classList.contains('on') && /Next:/.test(document.getElementById('week-chip-sub').textContent)), 'check-in card shows next step');
   ok(await p.evaluate(()=>document.querySelectorAll('#recent-list .l2-mono').length>0), 'v76: shop icons on recent');
   // 3. import through the real UI
-  await p.click('#l2-import'); await p.waitForTimeout(300);
+  await p.evaluate(()=>document.getElementById('l2-import').click()); await p.waitForTimeout(300);
   ok(await p.evaluate(()=>document.getElementById('import-backdrop').classList.contains('open')), 'Import button opens import sheet');
   await p.selectOption('#imp-acct', 'wgbp');
   await p.setInputFiles('#imp-file', path.join(__dirname,'wise.csv')); await p.waitForTimeout(900);
@@ -76,7 +76,7 @@ const dump = page => page.evaluate(()=>{ const o={}; for(let i=0;i<localStorage.
   ok(await p.evaluate(()=>document.getElementById('sort-backdrop').classList.contains('open')), 'Tag N now opens tagging sheet');
   // re-import the same file: must add nothing
   await p.evaluate(()=>closeSheet('sort-backdrop')); await p.waitForTimeout(300);
-  await p.click('#l2-import'); await p.waitForTimeout(300);
+  await p.evaluate(()=>document.getElementById('l2-import').click()); await p.waitForTimeout(300);
   await p.selectOption('#imp-acct', 'wgbp');
   await p.setInputFiles('#imp-file', path.join(__dirname,'wise.csv')); await p.waitForTimeout(900);
   await p.click('#imp-go').catch(()=>{}); await p.waitForTimeout(1200);

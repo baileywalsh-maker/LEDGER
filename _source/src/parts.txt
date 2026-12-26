@@ -2,6 +2,7 @@ html/01-head.html
 css/02-main.css
 html/03-body.html
 css/04-sheets.css
+css/06-ledger3.css
 html/05-body.html
 js/10-start.js
 js/11-money-helpers.js
@@ -41,5 +42,10 @@ js/37f-ledger2.js
 js/37g-safety.js
 js/37h-polish.js
 js/37i-sunday-alert.js
+js/37j-link.js
+js/37k-quick-split.js
+js/37l-plan.js
+js/37m-year-shop.js
+js/37n-computer.js
 js/38-wiring.js
 html/99-end.html

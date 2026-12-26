@@ -152,6 +152,11 @@
 <div class="backdrop" id="txn-backdrop"><div class="sheet">
   <div class="grab"></div>
   <h2 id="txn-sheet-title">Add a transaction</h2>
+  <!-- v82: type it the way you'd say it -->
+  <div id="t-quick-wrap" hidden>
+    <div class="tq"><input type="text" id="t-quick" placeholder="12.50 tesco yesterday" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type it in one line"><span id="t-quick-go" hidden>↵</span></div>
+    <div class="tq-more" id="t-quick-more"></div>
+  </div>
   <div class="seg" id="dir-seg" style="margin-top:12px;">
     <button data-dir="out" class="on">Spent</button>
     <button data-dir="in">Received</button>
@@ -174,6 +179,8 @@
     <input type="text" id="t-memo" maxlength="80" placeholder="What was it for?" autocapitalize="sentences" autocorrect="on" spellcheck="true">
     <div class="memo-err" id="t-memo-err" hidden>Add a short note. Other and Transfers need one so you know what it was later.</div>
   </div>
+  <!-- v82: split one payment across categories -->
+  <div id="t-split" hidden></div>
   <!-- v73: money back, linked to the purchase it pays back -->
   <div id="t-back" hidden></div>
   <!-- v74: Investing money, shown in Assets -->
@@ -183,6 +190,27 @@
   <button class="btn" id="t-save">Save</button>
   <button class="btn danger" id="t-delete" style="display:none;">Delete this transaction</button>
 </div></div>
+
+<!-- ============ v82: split a payment ============ -->
+<div class="backdrop" id="split-backdrop"><div class="sheet">
+  <div class="grab"></div>
+  <h2>Split this payment</h2>
+  <p class="note" id="sp-note" style="margin:4px 0 14px;"></p>
+  <div id="sp-rows"></div>
+  <button class="sp-add" id="sp-add">+ Another part</button>
+  <div class="sp-left" id="sp-left"></div>
+  <button class="btn" id="sp-save">Split it</button>
+</div></div>
+
+<!-- ============ v82: one shop ============ -->
+<div class="backdrop" id="shop-backdrop"><div class="sheet"><div class="grab"></div><div id="shop-body"></div></div></div>
+
+<!-- ============ v82: find anything ============ -->
+<div class="pal" id="pal" hidden><div class="pal-box" role="dialog" aria-label="Find anything">
+  <input type="text" id="pal-q" placeholder="Search, jump, or add: 12.50 tesco" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Find anything">
+  <div class="pal-list" id="pal-list"></div>
+</div></div>
+<div class="drop-hint" id="drop-hint" hidden><div><b>Drop your statement</b><span>Ledger reads the file and shows you what's new</span></div></div>
 
 <!-- ============ v58: investment category ============ -->
 <div class="backdrop" id="invcat-backdrop"><div class="sheet">
@@ -294,7 +322,7 @@
   <div class="grab"></div>
   <h2>Import from bank</h2>
   <div id="imp-step1">
-    <p class="note" style="margin-bottom:12px;">Download a CSV from Wise, then pick it here. It stays on this phone.</p>
+    <p class="note" style="margin-bottom:12px;">Download a CSV from Wise, then pick it here. It stays on this device.</p>
     <span class="lab">Which account is this statement from?</span>
     <select id="imp-acct"></select>
     <!-- Per account, because they are rarely imported on the same day. -->

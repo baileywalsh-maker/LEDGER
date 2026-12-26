@@ -194,3 +194,9 @@ cache never syncs, `upd` stamping. Full regression: `node functest.js`
 listed in Settings). `acct` set = the pot follows that account's balance and `saved` is ignored;
 `acct: null` = `saved` is the amount so far. A file with **no** `pots` key (written before v71)
 never deletes the phone's pots; the next push adds them back. Tests: synctest.js step 4b.
+
+
+## v82: two devices
+- Optional new fields: `prefs.at` ({setting: ms}, newest wins per setting) and `devices` ({id: {name, at}}, only for "Linked with your iPhone").
+- Split payments: parts are ordinary transactions; `splitTotal` on the first part (its id is the original payment), `splitOf` (that id) on the rest.
+- Bills posted by Ledger use the id `auto-<bill id>-<YYYY-MM-DD>`.

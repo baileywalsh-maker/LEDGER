@@ -328,7 +328,8 @@ function runAutoPost(){
   snapshot('Post '+toPost.length+' scheduled charge'+(toPost.length===1?'':'s'));
   toPost.forEach(({r, day})=>{
     txns.push({
-      id: uid(), date: day, amount: Math.abs(Number(r.amount)) || 0, dir: 'out',
+      id: 'auto-'+r.id+'-'+day,   // v82: the same on every linked device, so a bill can never post twice
+      date: day, amount: Math.abs(Number(r.amount)) || 0, dir: 'out',
       acct: r.acct, toAcct: null, desc: r.name, cat: r.cat || null,
       auto: true, recurId: r.id, dueFor: day
     });

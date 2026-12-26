@@ -1,4 +1,4 @@
-const CACHE = 'ledger-v81';
+const CACHE = 'ledger-v82';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e=>{
@@ -57,15 +57,17 @@ self.addEventListener('push', e=>{
   e.waitUntil((async()=>{
     let msg = null;
     try{ const c = await caches.open('ledger-rem'); const r = await c.match('./rem/' + (d.kind === 'test' ? 'test' : d.id)); if(r) msg = await r.json(); }catch(x){}
-    const title = msg ? msg.title : 'Ledger · Sunday check-in';
-    const body = msg ? msg.body : (d.kind === 'test' ? 'Sunday alerts are working.' : 'Your check-in is ready.');
+    const bill = /^b-/.test(String(d.id || ''));
+    const title = msg ? msg.title : bill ? 'Ledger · leaving tomorrow' : 'Ledger · Sunday check-in';
+    const body = msg ? msg.body : (d.kind === 'test' ? 'Sunday alerts are working.' : bill ? 'A bill is due tomorrow.' : 'Your check-in is ready.');
     return self.registration.showNotification(title, {body, tag: d.id || 'ledger-sunday', icon: 'icon-192.png', badge: 'icon-192.png'});
   })());
 });
 self.addEventListener('notificationclick', e=>{
   e.notification.close();
+  const bill = /^b-/.test(String(e.notification.tag || ''));
   e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(ws=>{
-    for(const c of ws){ if('focus' in c){ c.postMessage({type: 'open-checkin'}); return c.focus(); } }
-    return clients.openWindow('./index.html#checkin');
+    for(const c of ws){ if('focus' in c){ c.postMessage({type: bill ? 'open-plan' : 'open-checkin'}); return c.focus(); } }
+    return clients.openWindow(bill ? './index.html#plan' : './index.html#checkin');
   }));
 });
