@@ -3,7 +3,7 @@
 Current state and rules only. **Full version history (v55–now) is in `_source/HISTORY.md`.**
 Open it only when you need the detail of an old change (grep for the version, function or key).
 
-Current version: **v84**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
+Current version: **v85**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
 
 ## What Ledger is
 My own money tracker. It mirrors where my money is and where it goes; it never holds money
@@ -28,6 +28,8 @@ I use it mostly on Sundays for the check-in.
   Ctrl+K). Both show the same data, linked live through the private repo (a few seconds each way).
   Ledger uses only its own key (Copy key on one device, paste on the other). Never read or tie in HQ's or TRADER's keys.
 - **Plan** (60-day forecast, can I afford it, budgets, bills, pots), **Year**, one-line add, split payments, shop pages (v82).
+- **Accountant (v85):** one next move, moves ranked by £ a year, and a question box, all from his own figures on the device. No paid AI.
+  Never picks investments. Its UK figures need re-checking every April (`UK` in `37p-accountant.js`).
 - **Look (Ledger 2, v76):** big title per tab, floating tab bar (Home, Spending, +, Plan,
   Assets; Import is under +), Up next card instead of pop-ups, press-and-hold quick categories. Gold accent,
   matches COACH's style. Hide-figures eye and $/£ converter in the top bar.

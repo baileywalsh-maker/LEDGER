@@ -13,7 +13,7 @@ const PC_IC = {
   more:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
   find:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.800-3.800"/></svg>'
 };
-const PC_NAV = [['home','Home',L2_ICON.home],['txns','Transactions',PC_IC.txns],['spend','Spending',L2_ICON.spend],['plan','Plan',PC_IC.plan],['assets','Assets',L2_ICON.assets],['year','Year',PC_IC.year]];
+const PC_NAV = [['home','Home',L2_ICON.home],['txns','Transactions',PC_IC.txns],['spend','Spending',L2_ICON.spend],['plan','Plan',PC_IC.plan],['advisor','Accountant',AC_ICON],['assets','Assets',L2_ICON.assets],['year','Year',PC_IC.year]];
 const MODKEY = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl ';
 
 // ---------- the frame ----------
@@ -43,19 +43,20 @@ const MODKEY = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl 
 const pcHead = l2Head;
 l2Head = function(){
   pcHead();
-  const v = currentView, T = {plan: ['What\'s ahead', 'Plan'], year: ['The whole picture', String(yearShown)], txns: ['Everything', 'Transactions']}[v];
+  const v = currentView, T = {plan: ['What\'s ahead', 'Plan'], year: ['The whole picture', String(yearShown)], advisor: ['Your money, straight', 'Accountant'], txns: ['Everything', 'Transactions']}[v];
   if(T){ l2$('l2-kick').textContent = T[0]; l2$('l2-title').textContent = T[1]; if(l2$('l2-mini')) l2$('l2-mini').textContent = T[1]; }
-  document.querySelectorAll('#l2-tabs [data-l2v]').forEach(b=> b.classList.toggle('on', b.dataset.l2v === v || (v === 'year' && b.dataset.l2v === 'spend')));
+  document.querySelectorAll('#l2-tabs [data-l2v]').forEach(b=> b.classList.toggle('on', b.dataset.l2v === v || (v === 'year' && b.dataset.l2v === 'spend') || (v === 'advisor' && b.dataset.l2v === 'home')));
   document.querySelectorAll('[data-pcv]').forEach(b=>{ const on = b.dataset.pcv === v; b.classList.toggle('on', on); if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.body.dataset.view = v;
 };
 
 // ---------- two columns ----------
 const PC_SIDE = {
-  home: ['#l2-next-sec', '#payday', '#freedom', '#pots-sec', '[data-foldh="accts"]', '[data-fold="accts"]', '[data-foldh="due"]', '[data-fold="due"]', '#pc-bud'],
+  home: ['#l2-next-sec', '#ac-card', '#payday', '#freedom', '#pots-sec', '[data-foldh="accts"]', '[data-fold="accts"]', '[data-foldh="due"]', '[data-fold="due"]', '#pc-bud'],
   spend: ['#s-uncat', '#s-cmp', '#s-cal', '#spend-cats-rule', '#cat-breakdown'],
   assets: ['#l2-where-sec', '#hv-rule', '#hv-head', '#hv-split'],
-  plan: ['#pl-afford', '#pl-bud', '#pl-pots']
+  plan: ['#pl-afford', '#pl-bud', '#pl-pots'],
+  advisor: ['#ac-steps', '#ac-me']
 };
 const PC_MAIN = {   // what leads the wide column, in order; the rest follows as on the phone
   home: ['.hero', '#l2-week-sec', '#hm-fore'], spend: ['#month-seg', '.l2-spendcard', '#l2-pace-sec']
@@ -211,6 +212,7 @@ function palItems(q){
   PC_NAV.concat([['more','Settings',PC_IC.more]]).forEach(([v, t, ic])=>{ if(hit(t)) out.push({k: 'Go to', t, ic, go: ()=> switchView(v)}); });
   [['Add a transaction', ()=> openTxn(null)], ['Import a statement', ()=> l2$('act-import').click()], ['Sunday check-in', ()=> openCheckin()], ['Sort transactions', ()=> openSort()], ['Balance check', ()=> l2$('open-check') && l2$('open-check').click()], ['Budgets', openBudgets], ['Find travel payments', openTravel], ['Add a bill', ()=> openRecur(null)], ['Dollar converter', openConverter], ['Hide or show figures', ()=> l2$('tb-eye').click()], ['Sync now', ()=> syncNow({manual: true})], ['Health check', openHealth], ['Keyboard shortcuts', palKeys]]
     .forEach(([t, go])=>{ if(s && hit(t)) out.push({k: 'Do', t, go}); });
+  if(s.length > 3 && /\s/.test(s) && AC_ASK.some(([, re])=> re.test(' ' + s + ' '))) out.push({k: 'Ask', t: q.trim(), s: 'Ask the Accountant', ic: AC_ICON, go: ()=>{ switchView('advisor'); acRun(q.trim()); }});
   if(s.length > 1){
     cats.filter(c=> hit(c.name)).slice(0, 4).forEach(c=> out.push({k: 'Category', t: c.name, dot: c.colour, go: ()=>{ Object.assign(TX, {q: '', per: 'all', cat: c.id, acct: '', dir: ''}); switchView('txns'); }}));
     const seen = {}; (searchTxns(q) || []).forEach(t=>{ const k = shopKey(t); if(!k || seen[k] || t.dir === 'transfer') { if(seen[k]) seen[k].n++; return; } seen[k] = {k: 'Shop', t: l2Short(t), n: 1, mono: l2Mono(l2Short(t), l2TxnColour(t)), go: ()=> openShop(k)}; });
@@ -228,7 +230,7 @@ function paintPal(){
   const on = l2$('pal-list').querySelector('.on'); if(on && on.scrollIntoView) on.scrollIntoView({block: 'nearest'});
 }
 function runPal(i){ const x = palList[i]; if(!x) return; closePal(); x.go(); }
-function palKeys(){ alert('N  add a payment\n' + MODKEY + 'K or /  find anything\n1 to 6  pages\nI  import\nH  hide figures\nEsc  close\n\nDrop a statement anywhere to import it.'); }
+function palKeys(){ alert('N  add a payment\n' + MODKEY + 'K or /  find anything\n1 to 7  pages\nI  import\nH  hide figures\nEsc  close\n\nDrop a statement anywhere to import it.'); }
 l2$('pal-q').oninput = ()=>{ palAt = 0; paintPal(); };
 l2$('pal').onclick = e=>{ if(e.target.id === 'pal') closePal(); };
 
@@ -248,7 +250,7 @@ document.addEventListener('keydown', e=>{
   if(/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== 'checkbox') return;
   const k = e.key.toLowerCase();
   if(k === 'n'){ e.preventDefault(); openTxn(null); } else if(k === '/'){ e.preventDefault(); openPal(''); } else if(k === 'i') l2$('act-import').click(); else if(k === 'h') l2$('tb-eye').click(); else if(k === '?') palKeys();
-  else if(k >= '1' && k <= '6') switchView(PC_NAV[k - 1][0]);
+  else if(k >= '1' && k <= '7') switchView(PC_NAV[k - 1][0]);
 });
 
 // ---------- drop a statement anywhere ----------
@@ -275,6 +277,7 @@ renderNow = function(){
   pcRenderNow();
   try{
     if(currentView === 'plan') renderPlan();
+    if(currentView === 'advisor') renderAccountant();
     if(currentView === 'year') renderYear();
     if(currentView === 'txns') renderTxns();
     pcArrange();
@@ -283,8 +286,8 @@ renderNow = function(){
     linkPaint();
   }catch(e){ console.error('Ledger 3', e); if(typeof ledgerLog === 'function') ledgerLog('Drawing ' + currentView + ': ' + e.message, 'draw'); }
 };
-HIDE_ROOTS.push('view-plan', 'view-year', 'view-txns');
-['view-plan', 'view-year', 'view-txns'].forEach(id=> hideWatch.observe(l2$(id), {childList: true, subtree: true, characterData: true}));
+HIDE_ROOTS.push('view-advisor', 'view-plan', 'view-year', 'view-txns');
+['view-advisor', 'view-plan', 'view-year', 'view-txns'].forEach(id=> hideWatch.observe(l2$(id), {childList: true, subtree: true, characterData: true}));
 function pcMode(){ const on = PC_MQ.matches; if(document.body.classList.contains('pc') === on) return; document.body.classList.toggle('pc', on); if(typeof appBooted !== 'undefined' && appBooted) render(); else pcArrange(); }
 PC_MQ.addEventListener('change', pcMode); pcMode();
 let pcRz = null, pcW = window.innerWidth;

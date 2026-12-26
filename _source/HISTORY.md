@@ -436,6 +436,19 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v85 (26 Dec 2026): the Accountant
+
+- New page `view-advisor` (`js/37p-accountant.js`): sidebar on the computer (key 5), a card under Up next on the phone's Home, and Ctrl+K passes
+  questions to it. Rules on the device, no AI and nothing sent (Bailey doesn't want paid AI in his apps).
+- `acFacts()`: the Freedom card's months. "Normal month" = spending less travel and single non-essential payments over max(£200, 20% of a month).
+  `acSteps()`: cover what's coming, 1 month, debt, 3 months, pots, long term. `acHeadline()`: the one next move. `acMoves()`: ranked by £ a year;
+  Done hides one for 30 days. `acAsk()`: typed questions matched to `AC_ASK` (afford, windfall, save, cut, job, raise, rent, debt, tax, pension,
+  invest, trading money, which-investment), always answered from his figures; unknown questions say so.
+- **Line it keeps:** budgeting and general UK rules only. It never says which investment to buy or sell. Carries a "not regulated financial advice" note.
+- UK figures live in `UK` with GOV.UK links and stop showing after 5 Apr 2027: re-check them each April and move `until`.
+- `settings.advisor` {debt, pension, leaving, done} syncs. "Copy my numbers" copies totals only.
+- Tests: new `accountanttest.js` (18).
+
 ## v84 (26 Dec 2026): tab logo
 
 - Browser tab icon: `favicon.svg` plus 32 and 64px PNGs, the L and gold line drawn larger so it reads at tab size. Phone icon unchanged.

@@ -1,0 +1,38 @@
+// v85: the Accountant. Every figure must match Ledger's own; answers must fit the question; it never picks investments.
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const APP = path.resolve(process.cwd(), '..', 'app'); const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), seed = fs.readFileSync(path.join(__dirname, 'seed.js'), 'utf8');
+let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+(async () => {
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' }); const pg = await ctx.newPage();
+  const errs = [], out = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && /Ledger/.test(m.text())) errs.push(m.text()); }); pg.on('dialog', d => d.accept());
+  await pg.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname !== 'localhost') { out.push(u.hostname); return r.abort(); } return u.pathname === '/' ? r.fulfill({ body: html, contentType: 'text/html' }) : r.fulfill({ status: 404, body: '' }); });
+  const q = (f, a) => pg.evaluate(f, a);
+  await pg.goto('http://localhost/'); await pg.waitForTimeout(1500); await q(() => { linkSkip = true; const l = document.getElementById('link-new'); if (l) l.remove(); switchView('advisor'); }); await pg.waitForTimeout(300);
+  ok(/one full month/.test(await pg.textContent('#ac-top')) && !errs.length, 'Empty Ledger: says it needs a month, no made-up advice');
+  await q(s => { localStorage.clear(); eval(s); const a = JSON.parse(localStorage.getItem('ledger:accounts')); a[0].opening += 1500; localStorage.setItem('ledger:accounts', JSON.stringify(a)); const t = JSON.parse(localStorage.getItem('ledger:txns')).map(x => x.dir === 'in' ? { ...x, amount: x.amount + 260 } : x); localStorage.setItem('ledger:txns', JSON.stringify(t)); }, seed);
+  await pg.reload(); await pg.waitForTimeout(2600);
+  const F = await q(() => { const A = acFacts(), f = freedomStats(), ms = f.months.map(monthTotals); return { n: A.n, same: Math.abs(A.kept - f.avgKept) < .01 && Math.abs(A.out - f.avgOut) < .01, inn: Math.abs(A.inn - ms.reduce((s, m) => s + m.inn, 0) / 3) < .01, liq: Math.abs(A.liquid - liquidTotal()) < .01, split: Math.abs(A.usual + A.lumps - A.out) < .01, trading: accts.some(a => a.type === 'trading') }; });
+  ok(F.n === 3 && F.same && F.inn && F.liq && F.split && F.trading, 'In, out, kept and cash match the Freedom card, trading left out');
+  ok(await q(() => { const A = acFacts(); return [250, 5000, 90000].every(n => Math.abs(acPour(A, n).reduce((s, x) => s + x[1], 0) - n) < .01); }), 'Splitting any amount across the steps adds up exactly');
+  const Q = [['Can I afford £400?', 'afford'], ['can i buy a £50 gift', 'afford'], ['45 a month for a gym', 'afford'], ['400 for a flight in 2 weeks', 'afford'], ['I got a £500 bonus', 'windfall'], ['what if I quit my job', 'job'], ['I might lose my job', 'job'], ['how do i spend less', 'cut'], ['rent of £650 a month', 'rent'], ['should I invest?', 'invest'], ['should i open an isa', 'invest'], ['should I buy bitcoin', 'which'], ['which stocks should I get', 'which'], ['deposit 200 to my trading account', 'trade'], ['pay off my credit card', 'debt'], ['am I paying too much tax', 'tax'], ['tax on 2 jobs', 'tax'], ['how much should I save', 'save'], ['new job pays 300 more a month', 'raise'], ['how am I doing', 'doing'], ['pension?', 'pension'], ['what is the capital of France', 'none']];
+  const bad = await q(Q => Q.map(([t, w]) => [t, w, acAsk(t)]).filter(([, w, r]) => r.id !== w || !r.t || r.p.some(x => /NaN|undefined|Infinity|null/.test(x)) || /NaN|undefined/.test(r.t)).map(([t, w, r]) => t + ' -> ' + r.id + ' ' + r.t), Q);
+  ok(!bad.length, Q.length + ' questions each get the right kind of answer ' + bad.join(' | '));
+  ok(await q(() => ['400 in 2 weeks', '£1,250.50 laptop', '2k holiday', '£50 off 3 things'].map(acAmount).join() === '400,1250.5,2000,50'), 'Reads the right amount from a sentence');
+  ok(await q(() => /won.t pick/.test(acAsk('should I buy bitcoin').t) && /won.t pick/.test(acAsk('should i sell my eth').t)), 'Never says what to buy or sell');
+  ok(await q(() => { const A = acFacts(); const y = acAsk('can i afford 5'), n = acAsk('can i afford 50000'); return /^(Yes|You)/.test(y.t) && n.t === 'Not yet' && acAsk('45 a month for a gym').p[0].includes('£540'); }), 'A fiver yes, fifty grand not yet, £45 a month is £540 a year');
+  ok(await q(() => { const M = acMoves(acFacts()); const t = JSON.stringify(M.map(m => [m.t, m.why, m.yr])); return M.length > 2 && !/NaN|undefined|Infinity/.test(t) && M.every(m => m.yr >= 0); }), 'Moves have real figures');
+  await pg.click('#ac-card').catch(async () => { await q(() => switchView('home')); await pg.waitForTimeout(300); await pg.click('#ac-card'); }); await pg.waitForTimeout(400);
+  ok(await q(() => currentView === 'advisor'), 'Opens from Home'); await pg.fill('#ac-q', 'can I afford £400'); await pg.press('#ac-q', 'Enter'); await pg.waitForTimeout(300);
+  ok(await q(() => document.querySelectorAll('.ac-a li').length >= 2), 'Type and Enter: it answers'); await pg.screenshot({ path: path.join('..', 'shots', 'ac-ph.png'), fullPage: true });
+  const before = await q(() => acMoves(acFacts()).map(m => m.id)); await pg.locator('[data-acdone]').first().click(); await pg.waitForTimeout(300);
+  ok(await q(id => !acMoves(acFacts()).some(m => m.id === id) && !!settings.advisor.done[id] && PREF_KEYS.includes('advisor'), before[0]), 'Done hides it for 30 days, on every device');
+  await q(() => { acSave({ debt: 'yes' }); render(); }); ok(await q(() => { const A = acFacts(); const ids = acSteps(A); return ids.find(s => s.id === 'debt').left === Infinity && !/Infinity/.test(document.getElementById('view-advisor').textContent); }), 'Saying you have debt changes the order'); await q(() => { acSave({ debt: undefined }); render(); });
+  const cap = await q(() => { const m = acMoves(acFacts()).find(m => m.id.startsWith('cap-')); if (!m) return true; m.go[1](); const c = m.id.slice(4); return budgets[c] > 0; }); ok(cap, 'Set a cap from the page and it becomes a budget');
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']); await q(() => switchView('advisor')); await pg.waitForTimeout(200); await pg.click('#ac-copy'); await pg.waitForTimeout(200); const brief = await q(() => navigator.clipboard.readText());
+  ok(/Kept: /.test(brief) && !/Tesco|Wise|Acme|Hyperliquid|NaN|undefined/.test(brief), 'Copied numbers are totals only: no shops, employer or accounts');
+  ok(await q(() => { const o = UK.until; UK.until = '2020-01-01'; const t = JSON.stringify([acAsk('tax'), acAsk('isa'), acAsk('pension')]); UK.until = o; return !/12,570|20,000|10,000/.test(t); }), 'Once the tax year ends, old UK figures are dropped');
+  ok(!out.some(h => !/api\.(coinbase|github|frankfurter)|coinbase|frankfurter|fonts|er-api|jsdelivr|fawaz/.test(h)), 'Nothing is sent anywhere ' + [...new Set(out)].join());
+  let over = 0; for (const w of [390, 1000, 1440]) { await pg.setViewportSize({ width: w, height: 900 }); await pg.waitForTimeout(350); if (await q(() => document.documentElement.scrollWidth - innerWidth) > 1) over++; } ok(!over, 'Fits phone and computer');
+  await q(() => { acRun('I got a £500 bonus'); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join('..', 'shots', 'ac-pc.png') });
+  ok(!errs.length, 'No errors ' + errs.join('|')); console.log(pass + ' passed, ' + fail + ' failed'); await b.close();
+})();

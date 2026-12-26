@@ -27,7 +27,7 @@ function searchTxns(q){
 const TXN_PAGE = 120, TXN_FIRST = 8;   // v68: 8 first, then the rest on a tap
 let txnPageSize = TXN_FIRST;
 
-const VIEWS = ['home','txns','spend','plan','assets','year','more'];   // v82
+const VIEWS = ['home','txns','spend','plan','advisor','assets','year','more'];   // v82
 function switchView(v){
   const changed = currentView !== v;
   currentView = v;
