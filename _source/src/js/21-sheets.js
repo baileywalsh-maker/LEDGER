@@ -370,11 +370,10 @@ const MERCHANT_RULES = {
     'gwr','great western','southeastern','southern rail','thameslink','crosscountry','northern rail',
     'scotrail','transpennine','greater anglia','c2c','merseyrail','stagecoach','first bus','arriva',
     'megabus','national express','flixbus','uber','bolt','free now','addison lee','taxi','cab',
-    'ryanair','easyjet','british airways','jet2','wizz air','tui airways','emirates','klm','lufthansa',
     'shell','bp ','esso','texaco','gulf ','jet petrol','morrisons petrol','tesco petrol','sainsburys petrol',
     'euro car parks','ncp','ringo','parkingeye','justpark','pay by phone','paybyphone','dvla','congestion charge',
-    'dart charge','severn bridge','eurotunnel','p&o ferries','brittany ferries','zipcar','enterprise rent',
-    'hertz','avis','europcar','sixt','halfords','kwik fit','national tyres','atsonline','mot '],
+    'dart charge','severn bridge','zipcar',
+    'halfords','kwik fit','national tyres','atsonline','mot '],
 
   rent: ['rent','landlord','letting','council tax','british gas','edf energy','eon','e.on','octopus energy',
     'ovo energy','scottish power','sse ','shell energy','bulb','utilita','thames water','severn trent',
@@ -414,8 +413,12 @@ const MERCHANT_RULES = {
     'camden town brewery','bar ','nightclub','club ','bowling','hollywood bowl','tenpin','escape room',
     'laser tag','trampoline park','go ape','alton towers','thorpe park','legoland','merlin entertain',
     'zsl','london zoo','national trust','english heritage','museum','gallery','theatre','playhouse',
-    'airbnb','booking.com','hotels.com','expedia','premier inn','travelodge','hilton','marriott',
-    'ibis','holiday inn','youth hostel','yha '],
+],
+
+  travel: ['ryanair','easyjet','british airways','jet2','wizz air','tui airways','emirates','lufthansa','loganair',
+    'qantas','qatar airways','latam airlines','eurotunnel','p&o ferries','brittany ferries','calmac','enterprise rent',
+    'hertz','avis','europcar','sixt','airbnb','booking.com','hotels.com','hostelworld','expedia','skyscanner','trip.com',
+    'premier inn','travelodge','hilton','marriott','ibis','holiday inn','youth hostel','safetywing','world nomads','hotel','hostel'],
 
   other: ['cash withdrawal','atm ','link atm','post office','royal mail','dpd','evri','hermes parcel',
     'yodel','parcelforce','ups ','fedex','dhl','paypal','klarna','clearpay','laybuy','zilch',

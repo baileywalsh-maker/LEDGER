@@ -46,6 +46,7 @@ js/37j-link.js
 js/37k-quick-split.js
 js/37l-plan.js
 js/37m-year-shop.js
+js/37o-travel.js
 js/37n-computer.js
 js/38-wiring.js
 html/99-end.html

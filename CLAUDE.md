@@ -42,7 +42,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
   `css/04-sheets.css`), `js/37h-polish.js` (v79: $/£ converter, hide-figures eye, Spent card extras),
   `js/37i-sunday-alert.js` (v81: Sunday alert via the shared reminder helper),
   v82: `js/37j-link.js` (linked devices), `js/37k-quick-split.js` (one-line add, splits), `js/37l-plan.js` (Plan, forecast, `lineChart`),
-  `js/37m-year-shop.js` (Year, one shop), `js/37n-computer.js` (computer layout, table, Ctrl+K), styles in `css/06-ledger3.css`, `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
+  `js/37m-year-shop.js` (Year, one shop), `js/37o-travel.js` (v83: Travel finder), `js/37n-computer.js` (computer layout, table, Ctrl+K), styles in `css/06-ledger3.css`, `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
   extras). The self-check that repairs damaged saves sits at the top of `js/10-start.js`.
 
 ## Running the tests
@@ -55,7 +55,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - `privacytest.js` runs from anywhere.
 - Also `compacttest.js` (v68) and `featuretest.js` (v69) in the same layout. `cloudtest.js` runs
   from inside the repo like synctest.
-- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) and `safetytest.js` (v77) and `v79test.js` (v79), `pushtest.js` (v81), `v82test.js` and `linktest.js` (v82: two devices, about 2 minutes) in the browser layout.
+- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) and `safetytest.js` (v77) and `v79test.js` (v79), `pushtest.js` (v81), `v82test.js`, `traveltest.js` (v83) and `linktest.js` (v82: two devices, about 2 minutes) in the browser layout.
 - **Any change to sync, saving or a synced list must pass `linktest.js`.** Check visible changes at 390, 1000 and 1440 wide.
 - v77 baseline: 337 browser checks (incl. 29 safety) + 39 sync + 20 cloud backup + 8 privacy, all passing.
   cloudtest's same-day reload check can flake (file:// storage across reloads): rerun before worrying.
@@ -77,7 +77,7 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
 ## Gaps to know about (Nov 2026)
-- **Live version is v82** (pull down to refresh). The handover covers everything up to v82 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
+- **Live version is v83** (pull down to refresh). The handover covers everything up to v83 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
 - The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
 - History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
   old commits. Commit ids before that date changed.

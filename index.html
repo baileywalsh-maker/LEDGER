@@ -2073,6 +2073,14 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   @media (min-width:1000px) and (max-width:1180px){ body.pc{padding-left:calc(212px + 28px); padding-right:28px;} .pc-side{width:212px; padding-left:12px; padding-right:12px;} body.pc header.topbar{right:28px;} body.pc:not([data-x]) div[id^="view-"]:has(> .pc-main){grid-template-columns:minmax(0,1fr) 300px; gap:0 24px;} .tx-table .acct{display:none;} .tx-table .cat{width:160px;} .tx-bar select{flex-basis:130px;} }
   @media (prefers-reduced-motion: reduce){ .pal-box, body.pc .sheet, .tx-bulk, .pc-link.flash{animation:none !important;} }
 
+  /* v83: gather your travel */
+  .tv-sum{display:flex; align-items:baseline; gap:9px; margin:4px 0 14px;} .tv-sum b{font:800 34px var(--display); letter-spacing:-.035em;} .tv-sum span{color:var(--text2); font-size:13.5px;}
+  .tv-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:.5px solid rgba(255,255,255,.07); cursor:pointer;} .tv-row:last-child{border-bottom:0;}
+  .tv-row input{flex:none; width:20px; height:20px; margin:0; accent-color:#d9b44a; color-scheme:dark;} .tv-row > span{flex:1; min-width:0;} .tv-row b{display:block; font-size:14.5px; overflow-wrap:anywhere;} .tv-row small{display:block; font-size:12.5px; color:var(--text2); margin-top:1px;} .tv-row em{font-style:normal; font-weight:700; white-space:nowrap;}
+  #tv-go:disabled{opacity:.4;}
+  .ln-say ol{text-align:left; margin:10px 0 0; padding-left:20px; color:var(--text2); line-height:1.55;} .ln-say ol b{color:var(--text);} .ln-say li{margin-bottom:5px;}
+  .ln-how{text-align:left; margin:0 0 18px; padding:14px 16px 14px 34px; border-radius:18px; background:rgba(255,255,255,.04); color:var(--text2); font-size:14px; line-height:1.5;} .ln-how b{color:var(--text);} .ln-how li + li{margin-top:5px;}
+
 </style>
 
 <!-- ============ SHEET: live rates ============ -->
@@ -2276,6 +2284,9 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   <div class="sp-left" id="sp-left"></div>
   <button class="btn" id="sp-save">Split it</button>
 </div></div>
+
+<!-- ============ v83: gather your travel ============ -->
+<div class="backdrop" id="travel-backdrop"><div class="sheet"><div class="grab"></div><div id="travel-body"></div></div></div>
 
 <!-- ============ v82: one shop ============ -->
 <div class="backdrop" id="shop-backdrop"><div class="sheet"><div class="grab"></div><div id="shop-body"></div></div></div>
@@ -3234,9 +3245,9 @@ async function syncNow(opts){
       const now = syncPackLocal();
       now.version = remote.version || 1;
       now.devices = Object.assign({}, remote.devices, now.devices);
-      let sha = fetched.sha;
-      try{ sha = await syncPut(token, now, sha); }catch(e){ /* the next sync writes it */ }
-      syncSaveState({version:now.version, sha:sha, snapshot:syncSnapOf(remote), base:syncBaseOf(remote), devices:now.devices, lastSync:new Date().toISOString(), lastError:null, conflicts:[]});
+      let sha = fetched.sha, wrong = null;
+      try{ sha = await syncPut(token, now, sha); }catch(e){ if(e.code === 'auth' || /404/.test(e.message)) wrong = 'This key can read but not write. On GitHub, set Contents to Read and write'; }
+      syncSaveState({version:now.version, sha:sha, snapshot:syncSnapOf(remote), base:syncBaseOf(remote), devices:now.devices, lastSync:new Date().toISOString(), lastError:wrong, conflicts:[]});
       paintSync(); render();
       if(!opts.quiet) showToast('Linked. ' + txns.length + ' transactions came in');
       return {ok:true, pushed:0, pulled:txns.length, adopted:true, conflicts:[]};
@@ -3340,6 +3351,7 @@ const DEFAULT_CATS = [
   {id:'groceries', name:'Groceries', kind:'spend', colour:'#4aa87a'},
   {id:'eatingout', name:'Eating out', kind:'spend', colour:'#d0574f'},
   {id:'transport', name:'Transport', kind:'spend', colour:'#5b8dd6'},
+  {id:'travel', name:'Travel', kind:'spend', colour:'#a9c74a'},   // v83: trips, flights, hotels
   {id:'rent', name:'Rent and bills', kind:'spend', colour:'#c9a227'},
   {id:'subs', name:'Subscriptions', kind:'spend', colour:'#9b6dd6'},
   {id:'shopping', name:'Shopping', kind:'spend', colour:'#d68b4a'},
@@ -3373,7 +3385,16 @@ let cats    = load(K.cats, DEFAULT_CATS);
 (function mergeDefaultCats(){
   const have = new Set(cats.map(c=>c.id));
   let added = false;
-  for(const d of DEFAULT_CATS){ if(!have.has(d.id)){ cats.push(Object.assign({}, d)); added = true; } }
+  for(const d of DEFAULT_CATS){
+    if(have.has(d.id)) continue;
+    if(d.id === 'travel'){
+      // Made your own already? Then that is the one. Otherwise it sits beside Transport.
+      if(cats.some(c=> /^travel/i.test(String(c.name || '').trim()))) continue;
+      const i = cats.findIndex(c=> c.id === 'transport');
+      cats.splice(i < 0 ? cats.length : i + 1, 0, Object.assign({}, d)); added = true; continue;
+    }
+    cats.push(Object.assign({}, d)); added = true;
+  }
   if(added) save(K.cats, cats);
 })();
 let rules   = load(K.rules, []);
@@ -6906,11 +6927,10 @@ const MERCHANT_RULES = {
     'gwr','great western','southeastern','southern rail','thameslink','crosscountry','northern rail',
     'scotrail','transpennine','greater anglia','c2c','merseyrail','stagecoach','first bus','arriva',
     'megabus','national express','flixbus','uber','bolt','free now','addison lee','taxi','cab',
-    'ryanair','easyjet','british airways','jet2','wizz air','tui airways','emirates','klm','lufthansa',
     'shell','bp ','esso','texaco','gulf ','jet petrol','morrisons petrol','tesco petrol','sainsburys petrol',
     'euro car parks','ncp','ringo','parkingeye','justpark','pay by phone','paybyphone','dvla','congestion charge',
-    'dart charge','severn bridge','eurotunnel','p&o ferries','brittany ferries','zipcar','enterprise rent',
-    'hertz','avis','europcar','sixt','halfords','kwik fit','national tyres','atsonline','mot '],
+    'dart charge','severn bridge','zipcar',
+    'halfords','kwik fit','national tyres','atsonline','mot '],
 
   rent: ['rent','landlord','letting','council tax','british gas','edf energy','eon','e.on','octopus energy',
     'ovo energy','scottish power','sse ','shell energy','bulb','utilita','thames water','severn trent',
@@ -6950,8 +6970,12 @@ const MERCHANT_RULES = {
     'camden town brewery','bar ','nightclub','club ','bowling','hollywood bowl','tenpin','escape room',
     'laser tag','trampoline park','go ape','alton towers','thorpe park','legoland','merlin entertain',
     'zsl','london zoo','national trust','english heritage','museum','gallery','theatre','playhouse',
-    'airbnb','booking.com','hotels.com','expedia','premier inn','travelodge','hilton','marriott',
-    'ibis','holiday inn','youth hostel','yha '],
+],
+
+  travel: ['ryanair','easyjet','british airways','jet2','wizz air','tui airways','emirates','lufthansa','loganair',
+    'qantas','qatar airways','latam airlines','eurotunnel','p&o ferries','brittany ferries','calmac','enterprise rent',
+    'hertz','avis','europcar','sixt','airbnb','booking.com','hotels.com','hostelworld','expedia','skyscanner','trip.com',
+    'premier inn','travelodge','hilton','marriott','ibis','holiday inn','youth hostel','safetywing','world nomads','hotel','hostel'],
 
   other: ['cash withdrawal','atm ','link atm','post office','royal mail','dpd','evri','hermes parcel',
     'yodel','parcelforce','ups ','fedex','dhl','paypal','klarna','clearpay','laybuy','zilch',
@@ -11041,6 +11065,7 @@ function uncatList(){
   return txns.filter(needsAttention).sort((a,b)=> String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
 }
 const CAT_HINTS = [
+  [/\bhotel|hostel|airbnb|booking\.com|airlines?\b|airways|ryanair|easyjet|loganair|flight|safetywing|marriott|travelodge|premier inn/, 'travel'],
   [/fuel|petrol|esso|texaco|\bbp\b|shell/, 'transport'],
   [/stagecoach|\bbus\b|train|scotrail|lner|\buber\b(?!\s*eats)|taxi|bolt/, 'transport'],
   [/tesco|lidl|aldi|asda|sainsbury|morrisons|co-?op|iceland|waitrose|spar\b/, 'groceries'],
@@ -13163,7 +13188,7 @@ document.getElementById('s-cal').addEventListener('click', e=>{ if(e.target.clos
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 82;
+const APP_VERSION = 83;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 
@@ -14449,7 +14474,7 @@ async function paintHealth(){
 // switch, alerts, sounds, haptics, hidden figures and which sections are folded.
 const PREF_KEYS = ['freedom', 'freedomTargets', 'currency', 'secondary', 'secPrev', 'goals', 'nwMilestone', 'autoPost',
   'ciLast', 'ciSkip', 'ciAcct', 'weekStreak', 'weekStreakWeek', 'weekDismissed', 'weekSnooze', 'monthsComplete', 'monthDismissed', 'monthSnooze',
-  'lastCheck', 'lastImport', 'lastInvImport', 'lastAssetVal', 'lastBackup', 'closeBal', 'importSigs', 'invCur', 'subDeclined', 'rateBoard', 'fxLog', 'fxFixes', 'plan'];
+  'lastCheck', 'lastImport', 'lastInvImport', 'lastAssetVal', 'lastBackup', 'closeBal', 'importSigs', 'invCur', 'subDeclined', 'rateBoard', 'fxLog', 'fxFixes', 'plan', 'travelAsked'];
 const PREF_BASE = 'ledger:prefs-base';
 function prefsOf(s){ const p = {}; PREF_KEYS.forEach(k=>{ if(s[k] !== undefined && s[k] !== null) p[k] = s[k]; }); return p; }
 function prefHashes(p){ const h = {}; PREF_KEYS.forEach(k=>{ h[k] = p[k] === undefined ? '' : syncHash(JSON.stringify(p[k])); }); return h; }
@@ -15020,55 +15045,66 @@ function linkFlash(){ const el = document.getElementById('pc-link'); if(el){ el.
 const linkPaintSync = paintSync;
 paintSync = function(){ linkPaintSync(); linkPaint(); };
 
+// Copy the key for another device. The box itself is hidden text, which a phone won't copy.
+(function(){
+  const now = document.getElementById('sync-now'); if(!now) return;
+  now.parentElement.insertAdjacentHTML('beforebegin', '<button class="btn soft" id="sync-copy" style="margin:0 0 8px;">Copy key for another device</button>');
+  document.getElementById('sync-copy').onclick = async ()=>{
+    const k = syncToken(); if(!k){ showToast('There is no key on this device yet'); return; }
+    let ok = false;
+    try{ await navigator.clipboard.writeText(k); ok = true; }catch(e){
+      const t = document.createElement('textarea'); t.value = k; t.style.cssText = 'position:fixed;top:0;opacity:0;'; document.body.appendChild(t); t.focus(); t.select(); t.setSelectionRange(0, k.length);
+      try{ ok = document.execCommand('copy'); }catch(x){} t.remove();
+    }
+    showToast(ok ? 'Key copied. Paste it into Ledger on your other device, then delete it from wherever you sent it' : 'Couldn\'t copy it here');
+  };
+})();
+
 // ---------- a device with nothing on it yet ----------
-// Bailey's apps share one address, so a computer that already runs HQ or TRADER
-// holds a GitHub key. It is only tried when the button is pressed, only against
-// Ledger's own private copy.
-function linkKeysHere(){
-  const out = [];
-  try{ for(let i = 0; i < localStorage.length; i++){
-    const k = localStorage.key(i); if(!/token/i.test(k) || k === SYNC_TOKEN_KEY) continue;
-    const v = String(localStorage.getItem(k) || '').replace(/^"|"$/g, '');
-    if(/^(github_pat_|ghp_)\w{20,}$/.test(v) && !out.includes(v)) out.push(v);
-  } }catch(e){}
-  return out;
-}
+// Ledger only ever uses its own key, pasted here. It never looks at another app's.
 async function linkTry(key){
   let r; try{ r = await fetch(SYNC_API, {headers: {'Authorization': 'Bearer ' + key, 'Accept': 'application/vnd.github+json'}, cache: 'no-store'}); }catch(e){ return 'offline'; }
-  return r.ok ? 'ok' : 'no';
+  return r.ok ? 'ok' : r.status === 401 ? 'dead' : 'no';
 }
 async function linkWith(key){
   const res = await linkTry(key);
   if(res !== 'ok') return res;
   syncSetToken(key); settings.syncEnabled = true; save(K.settings, settings); paintSync();
-  const r = await syncNow({manual: true, quiet: true});
-  return r && r.ok ? 'ok' : 'failed';
+  // Another tab, or the check that runs on opening, may be mid-sync: wait for it.
+  let r = null;
+  for(let i = 0; i < 6; i++){ r = await syncNow({manual: true, quiet: true}); if(!r || r.reason !== 'busy') break; await new Promise(z=> setTimeout(z, 700)); }
+  if(r && r.ok) return syncState().lastError ? 'readonly' : 'ok';
+  return 'failed';
 }
-let linkSkip = false;
+let linkSkip = false, linkOpen = false;
 function linkWelcome(){
   let el = document.getElementById('link-new');
   const need = !accts.length && !txns.length && !linkReady() && !linkSkip;
-  if(!need){ if(el) el.remove(); return; }
+  if(linkOpen) return;
+  if(!need){ if(el && !el.dataset.keep) el.remove(); return; }
   if(el) return;
   el = document.createElement('div'); el.id = 'link-new'; el.className = 'link-new';
-  const found = linkKeysHere().length > 0, here = syncDevice().name;
+  const here = syncDevice().name;
   el.innerHTML = '<div class="link-card"><svg width="56" height="56" viewBox="0 0 1024 1024" aria-hidden="true"><path d="M372 270h96v330h196v88H372z" fill="#eef0f3"/><rect x="372" y="742" width="292" height="26" rx="13" fill="#d9b44a"/></svg>' +
     '<h1>Link this ' + esc(here) + '</h1><p>Your accounts, spending and settings come across, and stay matched with your other devices.</p>' +
-    (found ? '<button class="btn" id="ln-found">Link with the key already on this ' + esc(here) + '</button><p class="ln-or">or paste Ledger\'s own key</p>' : '') +
-    '<input type="password" id="ln-key" placeholder="Paste your sync key" autocomplete="off" spellcheck="false" aria-label="Sync key"><button class="btn' + (found ? ' ghost' : '') + '" id="ln-go">Link</button>' +
+    '<ol class="ln-how"><li>On your phone, open Ledger: Settings, Your data, <b>Copy key</b></li><li>Get it to this '+esc(here)+' and paste it below</li></ol>' +
+    '<input type="password" id="ln-key" placeholder="Paste your sync key" autocomplete="off" spellcheck="false" aria-label="Sync key"><button class="btn" id="ln-go">Link</button>' +
     '<p class="ln-say" id="ln-say" role="status"></p><button class="ln-skip" id="ln-skip">Start with an empty Ledger</button></div>';
   document.body.appendChild(el);
-  const say = (t, bad)=>{ const s = document.getElementById('ln-say'); if(s){ s.textContent = t; s.classList.toggle('bad', !!bad); } };
+  const say = (t, bad)=>{ const s = document.getElementById('ln-say'); if(s){ s.innerHTML = t; s.classList.toggle('bad', !!bad); } };
   const done = ()=>{ el.classList.add('out'); setTimeout(()=> el.remove(), 380); render(); };
-  const WHY = {offline: 'No connection. Try again when you are online.', no: 'That key can\'t open Ledger\'s copy. On GitHub it needs the LEDGER-sync repo, with Contents set to read and write.', failed: 'The key works, but the copy did not come through. Try again.'};
-  const go = async keys=>{
-    say('Linking…');
-    let last = 'no';
-    for(const k of keys){ last = await linkWith(k); if(last === 'ok') return done(); if(last !== 'no') break; }
+  const STEPS = '<ol><li>On GitHub: Settings, Developer settings, Personal access tokens, Fine-grained tokens</li><li>Open the key and press <b>Edit</b> (not Regenerate)</li><li>Repository access: add <b>LEDGER-sync</b></li><li>Permissions: <b>Contents, Read and write</b>. Save, then press Link again</li></ol>';
+  const WHY = {offline: 'No connection. Try again when you are online.', dead: 'GitHub says that key has expired or been deleted. Make a new one, or paste another.',
+    no: '<b>That key isn\'t allowed into LEDGER-sync yet.</b>' + STEPS, readonly: '<b>Your Ledger came across, but that key can only read.</b> Changes made here won\'t reach your phone until it can write.' + STEPS,
+    failed: 'The key works, but the copy did not come through. Try again.'};
+  const go = async key=>{
+    say('Linking…'); linkOpen = true;
+    const last = await linkWith(key); linkOpen = false;
+    if(last === 'ok') return done();
+    if(last === 'readonly'){ linkSkip = true; el.dataset.keep = 1; document.getElementById('ln-skip').textContent = 'Carry on for now'; }
     say(WHY[last], true);
   };
-  const f = document.getElementById('ln-found'); if(f) f.onclick = ()=> go(linkKeysHere());
-  document.getElementById('ln-go').onclick = ()=>{ const v = document.getElementById('ln-key').value.trim(); if(!v){ say('Paste the key first.', true); return; } go([v]); };
+  document.getElementById('ln-go').onclick = ()=>{ const v = document.getElementById('ln-key').value.trim(); if(!v){ say('Paste the key first.', true); return; } go(v); };
   document.getElementById('ln-key').onkeydown = e=>{ if(e.key === 'Enter') document.getElementById('ln-go').click(); };
   document.getElementById('ln-skip').onclick = ()=>{ linkSkip = true; done(); };
 }
@@ -15561,6 +15597,62 @@ function openShop(key){
 }
 
 // ============================================================
+// v83: Travel. Trips paid for before the category existed are sitting in other
+// ones. This finds them, shows the list, and files only what is ticked.
+// Only the category changes: no amount, date, note or balance is touched.
+// ============================================================
+const TRAVEL_NOTE = /\b(trip|flights?|holiday|hotel|hostel|accomm?odation|airbnb|travel)\b/i;
+const TRAVEL_SHOP = /\b(hotel|hostel|airbnb|booking\.com|airlines?|airways|ryanair|easyjet|loganair|safetywing|marriott|hilton|travelodge|premier inn|expedia|skyscanner)\b/i;
+const travelCat = ()=> (cats.find(c=> c.id === 'travel') || cats.find(c=> c.kind === 'spend' && /^travel/i.test(String(c.name || '').trim())) || {}).id;
+function travelFind(){
+  const to = travelCat(); if(!to) return [];
+  const pool = txns.filter(t=> t.dir === 'out' && t.cat && t.cat !== to && t.cat !== 'invested');
+  const sure = pool.filter(t=> TRAVEL_NOTE.test(t.memo || '') || TRAVEL_SHOP.test(l2Short(t))), ids = new Set(sure.map(t=> t.id));
+  // "South America trip" also means the payment noted "second half of South America"
+  const places = sure.map(t=> (String(t.memo || '').match(/([a-z]{4,} [a-z]{4,}) (?:trip|holiday)\b/i) || [])[1]).filter(Boolean).map(s=> s.toLowerCase());
+  pool.forEach(t=>{ if(!ids.has(t.id) && places.some(p=> String(t.memo || '').toLowerCase().includes(p))){ sure.push(t); ids.add(t.id); } });
+  // Two or more words in common with a travel note: shown, but left for you to tick
+  const words = s => new Set(String(s || '').toLowerCase().match(/[a-z]{4,}/g) || []), known = sure.map(t=> words(t.memo));
+  const maybe = pool.filter(t=> !ids.has(t.id) && t.memo && known.some(k=> [...words(t.memo)].filter(w=> k.has(w)).length >= 2));
+  return sure.map(t=> ({t, on: true})).concat(maybe.map(t=> ({t, on: false}))).sort((a,b)=> b.t.amount - a.t.amount);
+}
+let tvRows = [];
+function openTravel(){
+  tvRows = travelFind();
+  if(!tvRows.length){ showToast('Nothing else looks like travel'); return; }
+  l2$('travel-body').innerHTML = '<h2>Move to Travel</h2><div class="tv-sum"><b class="fig" id="tv-amt"></b><span id="tv-n"></span></div><div id="tv-list">' +
+    tvRows.map((r, i)=> '<label class="tv-row"><input type="checkbox" data-tv="' + i + '"' + (r.on ? ' checked' : '') + '><span><b>' + esc(r.t.memo || l2Short(r.t)) + '</b><small>' + esc((r.t.memo ? niceName(l2Short(r.t)) + ' · ' : '') + parseYMD(r.t.date).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) + ' · in ' + catById(r.t.cat).name) + '</small></span><em class="fig">' + money(r.t.amount) + '</em></label>').join('') +
+    '</div><button class="btn" id="tv-go" style="margin-top:16px;">Move to Travel</button><button class="btn ghost" id="tv-no">Leave them where they are</button>';
+  const sum = ()=>{ const on = tvRows.filter(r=> r.on); l2$('tv-amt').textContent = money0(on.reduce((s,r)=> s + r.t.amount, 0)); l2$('tv-n').textContent = 'from ' + on.length + ' payment' + (on.length === 1 ? '' : 's'); l2$('tv-go').disabled = !on.length; };
+  l2$('tv-list').onchange = e=>{ tvRows[e.target.dataset.tv].on = e.target.checked; sum(); }; sum();
+  l2$('tv-go').onclick = travelMove;
+  l2$('tv-no').onclick = ()=>{ settings.travelAsked = true; save(K.settings, settings); closeSheet('travel-backdrop'); render(); };
+  openSheet('travel-backdrop');
+}
+function travelMove(){
+  const to = travelCat(), on = tvRows.filter(r=> r.on).map(r=> r.t), ids = new Set(on.map(t=> t.id)); if(!to || !on.length) return;
+  snapshot('Move ' + on.length + ' to Travel');
+  const was = new Map(txns.filter(t=> ids.has(t.id)).map(t=> [t.id, t.cat])), oldRules = rules.map(r=> ({...r}));
+  txns = txns.map(t=> ids.has(t.id) ? {...t, cat: to} : t);
+  // A hotel or airline you had filed elsewhere goes to Travel next time too. People never do.
+  const shops = on.filter(t=> TRAVEL_SHOP.test(l2Short(t))).map(t=> String(t.desc || '').toLowerCase());
+  rules = rules.map(r=> r.cat !== to && r.match && shops.some(d=> d.includes(String(r.match).toLowerCase())) ? {...r, cat: to} : r);
+  settings.travelAsked = true;
+  save(K.txns, txns); save(K.rules, rules); save(K.settings, settings); sfx('pencil'); buzz(); closeSheet('travel-backdrop'); render();
+  showToast('<b>' + on.length + '</b> moved to <b>Travel</b>', ()=>{ txns = txns.map(t=> was.has(t.id) ? {...t, cat: was.get(t.id)} : t); rules = oldRules; save(K.txns, txns); save(K.rules, rules); render(); });
+}
+const travelUpNext = l2UpNext;
+l2UpNext = function(){
+  travelUpNext();
+  const box = l2$('l2-next'); if(!box || settings.travelAsked) return;
+  const n = travelFind().filter(r=> r.on).length; if(!n) return;
+  let m = box.querySelector('.l2-minis');
+  if(!m){ const c = box.querySelector('.l2-next'), p = c.querySelector('p'), k = c.querySelector('.l2-k'); if(p) p.remove(); if(k) k.textContent = 'Waiting for you'; m = document.createElement('div'); m.className = 'l2-minis'; c.appendChild(m); }
+  const b = document.createElement('button'); b.className = 'l2-mini-chip near'; b.id = 'l2-next-travel'; b.textContent = n + ' look' + (n === 1 ? 's' : '') + ' like travel';
+  b.onclick = ()=>{ buzz(); openTravel(); }; m.insertBefore(b, m.firstChild);
+};
+
+// ============================================================
 // v82: the computer layout, and the frame both layouts share.
 // 1000px and wider gets a sidebar, two-column pages, a full transactions table,
 // Ctrl+K, keyboard shortcuts, and drop-a-file import. Nothing is built twice:
@@ -15771,7 +15863,7 @@ function palItems(q){
   const p = s ? parseQuick(q) : null;
   if(p && p.amount > 0 && p.desc && accts.length) out.push({k: 'Add', t: (p.dir === 'in' ? '+' : '−') + money(p.amount) + '  ' + p.desc, s: foreDay(parseYMD(p.date)) + (p.cat ? ' · ' + catById(p.cat).name : ''), ic: L2_ICON.plus, go: ()=>{ openTxn(null); l2$('t-quick').value = q; l2$('t-quick').dispatchEvent(new Event('input')); }});
   PC_NAV.concat([['more','Settings',PC_IC.more]]).forEach(([v, t, ic])=>{ if(hit(t)) out.push({k: 'Go to', t, ic, go: ()=> switchView(v)}); });
-  [['Add a transaction', ()=> openTxn(null)], ['Import a statement', ()=> l2$('act-import').click()], ['Sunday check-in', ()=> openCheckin()], ['Sort transactions', ()=> openSort()], ['Balance check', ()=> l2$('open-check') && l2$('open-check').click()], ['Budgets', openBudgets], ['Add a bill', ()=> openRecur(null)], ['Dollar converter', openConverter], ['Hide or show figures', ()=> l2$('tb-eye').click()], ['Sync now', ()=> syncNow({manual: true})], ['Health check', openHealth], ['Keyboard shortcuts', palKeys]]
+  [['Add a transaction', ()=> openTxn(null)], ['Import a statement', ()=> l2$('act-import').click()], ['Sunday check-in', ()=> openCheckin()], ['Sort transactions', ()=> openSort()], ['Balance check', ()=> l2$('open-check') && l2$('open-check').click()], ['Budgets', openBudgets], ['Find travel payments', openTravel], ['Add a bill', ()=> openRecur(null)], ['Dollar converter', openConverter], ['Hide or show figures', ()=> l2$('tb-eye').click()], ['Sync now', ()=> syncNow({manual: true})], ['Health check', openHealth], ['Keyboard shortcuts', palKeys]]
     .forEach(([t, go])=>{ if(s && hit(t)) out.push({k: 'Do', t, go}); });
   if(s.length > 1){
     cats.filter(c=> hit(c.name)).slice(0, 4).forEach(c=> out.push({k: 'Category', t: c.name, dot: c.colour, go: ()=>{ Object.assign(TX, {q: '', per: 'all', cat: c.id, acct: '', dir: ''}); switchView('txns'); }}));

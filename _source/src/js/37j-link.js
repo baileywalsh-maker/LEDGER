@@ -101,55 +101,66 @@ function linkFlash(){ const el = document.getElementById('pc-link'); if(el){ el.
 const linkPaintSync = paintSync;
 paintSync = function(){ linkPaintSync(); linkPaint(); };
 
+// Copy the key for another device. The box itself is hidden text, which a phone won't copy.
+(function(){
+  const now = document.getElementById('sync-now'); if(!now) return;
+  now.parentElement.insertAdjacentHTML('beforebegin', '<button class="btn soft" id="sync-copy" style="margin:0 0 8px;">Copy key for another device</button>');
+  document.getElementById('sync-copy').onclick = async ()=>{
+    const k = syncToken(); if(!k){ showToast('There is no key on this device yet'); return; }
+    let ok = false;
+    try{ await navigator.clipboard.writeText(k); ok = true; }catch(e){
+      const t = document.createElement('textarea'); t.value = k; t.style.cssText = 'position:fixed;top:0;opacity:0;'; document.body.appendChild(t); t.focus(); t.select(); t.setSelectionRange(0, k.length);
+      try{ ok = document.execCommand('copy'); }catch(x){} t.remove();
+    }
+    showToast(ok ? 'Key copied. Paste it into Ledger on your other device, then delete it from wherever you sent it' : 'Couldn\'t copy it here');
+  };
+})();
+
 // ---------- a device with nothing on it yet ----------
-// Bailey's apps share one address, so a computer that already runs HQ or TRADER
-// holds a GitHub key. It is only tried when the button is pressed, only against
-// Ledger's own private copy.
-function linkKeysHere(){
-  const out = [];
-  try{ for(let i = 0; i < localStorage.length; i++){
-    const k = localStorage.key(i); if(!/token/i.test(k) || k === SYNC_TOKEN_KEY) continue;
-    const v = String(localStorage.getItem(k) || '').replace(/^"|"$/g, '');
-    if(/^(github_pat_|ghp_)\w{20,}$/.test(v) && !out.includes(v)) out.push(v);
-  } }catch(e){}
-  return out;
-}
+// Ledger only ever uses its own key, pasted here. It never looks at another app's.
 async function linkTry(key){
   let r; try{ r = await fetch(SYNC_API, {headers: {'Authorization': 'Bearer ' + key, 'Accept': 'application/vnd.github+json'}, cache: 'no-store'}); }catch(e){ return 'offline'; }
-  return r.ok ? 'ok' : 'no';
+  return r.ok ? 'ok' : r.status === 401 ? 'dead' : 'no';
 }
 async function linkWith(key){
   const res = await linkTry(key);
   if(res !== 'ok') return res;
   syncSetToken(key); settings.syncEnabled = true; save(K.settings, settings); paintSync();
-  const r = await syncNow({manual: true, quiet: true});
-  return r && r.ok ? 'ok' : 'failed';
+  // Another tab, or the check that runs on opening, may be mid-sync: wait for it.
+  let r = null;
+  for(let i = 0; i < 6; i++){ r = await syncNow({manual: true, quiet: true}); if(!r || r.reason !== 'busy') break; await new Promise(z=> setTimeout(z, 700)); }
+  if(r && r.ok) return syncState().lastError ? 'readonly' : 'ok';
+  return 'failed';
 }
-let linkSkip = false;
+let linkSkip = false, linkOpen = false;
 function linkWelcome(){
   let el = document.getElementById('link-new');
   const need = !accts.length && !txns.length && !linkReady() && !linkSkip;
-  if(!need){ if(el) el.remove(); return; }
+  if(linkOpen) return;
+  if(!need){ if(el && !el.dataset.keep) el.remove(); return; }
   if(el) return;
   el = document.createElement('div'); el.id = 'link-new'; el.className = 'link-new';
-  const found = linkKeysHere().length > 0, here = syncDevice().name;
+  const here = syncDevice().name;
   el.innerHTML = '<div class="link-card"><svg width="56" height="56" viewBox="0 0 1024 1024" aria-hidden="true"><path d="M372 270h96v330h196v88H372z" fill="#eef0f3"/><rect x="372" y="742" width="292" height="26" rx="13" fill="#d9b44a"/></svg>' +
     '<h1>Link this ' + esc(here) + '</h1><p>Your accounts, spending and settings come across, and stay matched with your other devices.</p>' +
-    (found ? '<button class="btn" id="ln-found">Link with the key already on this ' + esc(here) + '</button><p class="ln-or">or paste Ledger\'s own key</p>' : '') +
-    '<input type="password" id="ln-key" placeholder="Paste your sync key" autocomplete="off" spellcheck="false" aria-label="Sync key"><button class="btn' + (found ? ' ghost' : '') + '" id="ln-go">Link</button>' +
+    '<ol class="ln-how"><li>On your phone, open Ledger: Settings, Your data, <b>Copy key</b></li><li>Get it to this '+esc(here)+' and paste it below</li></ol>' +
+    '<input type="password" id="ln-key" placeholder="Paste your sync key" autocomplete="off" spellcheck="false" aria-label="Sync key"><button class="btn" id="ln-go">Link</button>' +
     '<p class="ln-say" id="ln-say" role="status"></p><button class="ln-skip" id="ln-skip">Start with an empty Ledger</button></div>';
   document.body.appendChild(el);
-  const say = (t, bad)=>{ const s = document.getElementById('ln-say'); if(s){ s.textContent = t; s.classList.toggle('bad', !!bad); } };
+  const say = (t, bad)=>{ const s = document.getElementById('ln-say'); if(s){ s.innerHTML = t; s.classList.toggle('bad', !!bad); } };
   const done = ()=>{ el.classList.add('out'); setTimeout(()=> el.remove(), 380); render(); };
-  const WHY = {offline: 'No connection. Try again when you are online.', no: 'That key can\'t open Ledger\'s copy. On GitHub it needs the LEDGER-sync repo, with Contents set to read and write.', failed: 'The key works, but the copy did not come through. Try again.'};
-  const go = async keys=>{
-    say('Linking…');
-    let last = 'no';
-    for(const k of keys){ last = await linkWith(k); if(last === 'ok') return done(); if(last !== 'no') break; }
+  const STEPS = '<ol><li>On GitHub: Settings, Developer settings, Personal access tokens, Fine-grained tokens</li><li>Open the key and press <b>Edit</b> (not Regenerate)</li><li>Repository access: add <b>LEDGER-sync</b></li><li>Permissions: <b>Contents, Read and write</b>. Save, then press Link again</li></ol>';
+  const WHY = {offline: 'No connection. Try again when you are online.', dead: 'GitHub says that key has expired or been deleted. Make a new one, or paste another.',
+    no: '<b>That key isn\'t allowed into LEDGER-sync yet.</b>' + STEPS, readonly: '<b>Your Ledger came across, but that key can only read.</b> Changes made here won\'t reach your phone until it can write.' + STEPS,
+    failed: 'The key works, but the copy did not come through. Try again.'};
+  const go = async key=>{
+    say('Linking…'); linkOpen = true;
+    const last = await linkWith(key); linkOpen = false;
+    if(last === 'ok') return done();
+    if(last === 'readonly'){ linkSkip = true; el.dataset.keep = 1; document.getElementById('ln-skip').textContent = 'Carry on for now'; }
     say(WHY[last], true);
   };
-  const f = document.getElementById('ln-found'); if(f) f.onclick = ()=> go(linkKeysHere());
-  document.getElementById('ln-go').onclick = ()=>{ const v = document.getElementById('ln-key').value.trim(); if(!v){ say('Paste the key first.', true); return; } go([v]); };
+  document.getElementById('ln-go').onclick = ()=>{ const v = document.getElementById('ln-key').value.trim(); if(!v){ say('Paste the key first.', true); return; } go(v); };
   document.getElementById('ln-key').onkeydown = e=>{ if(e.key === 'Enter') document.getElementById('ln-go').click(); };
   document.getElementById('ln-skip').onclick = ()=>{ linkSkip = true; done(); };
 }

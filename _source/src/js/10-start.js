@@ -605,9 +605,9 @@ async function syncNow(opts){
       const now = syncPackLocal();
       now.version = remote.version || 1;
       now.devices = Object.assign({}, remote.devices, now.devices);
-      let sha = fetched.sha;
-      try{ sha = await syncPut(token, now, sha); }catch(e){ /* the next sync writes it */ }
-      syncSaveState({version:now.version, sha:sha, snapshot:syncSnapOf(remote), base:syncBaseOf(remote), devices:now.devices, lastSync:new Date().toISOString(), lastError:null, conflicts:[]});
+      let sha = fetched.sha, wrong = null;
+      try{ sha = await syncPut(token, now, sha); }catch(e){ if(e.code === 'auth' || /404/.test(e.message)) wrong = 'This key can read but not write. On GitHub, set Contents to Read and write'; }
+      syncSaveState({version:now.version, sha:sha, snapshot:syncSnapOf(remote), base:syncBaseOf(remote), devices:now.devices, lastSync:new Date().toISOString(), lastError:wrong, conflicts:[]});
       paintSync(); render();
       if(!opts.quiet) showToast('Linked. ' + txns.length + ' transactions came in');
       return {ok:true, pushed:0, pulled:txns.length, adopted:true, conflicts:[]};
@@ -711,6 +711,7 @@ const DEFAULT_CATS = [
   {id:'groceries', name:'Groceries', kind:'spend', colour:'#4aa87a'},
   {id:'eatingout', name:'Eating out', kind:'spend', colour:'#d0574f'},
   {id:'transport', name:'Transport', kind:'spend', colour:'#5b8dd6'},
+  {id:'travel', name:'Travel', kind:'spend', colour:'#a9c74a'},   // v83: trips, flights, hotels
   {id:'rent', name:'Rent and bills', kind:'spend', colour:'#c9a227'},
   {id:'subs', name:'Subscriptions', kind:'spend', colour:'#9b6dd6'},
   {id:'shopping', name:'Shopping', kind:'spend', colour:'#d68b4a'},
@@ -744,7 +745,16 @@ let cats    = load(K.cats, DEFAULT_CATS);
 (function mergeDefaultCats(){
   const have = new Set(cats.map(c=>c.id));
   let added = false;
-  for(const d of DEFAULT_CATS){ if(!have.has(d.id)){ cats.push(Object.assign({}, d)); added = true; } }
+  for(const d of DEFAULT_CATS){
+    if(have.has(d.id)) continue;
+    if(d.id === 'travel'){
+      // Made your own already? Then that is the one. Otherwise it sits beside Transport.
+      if(cats.some(c=> /^travel/i.test(String(c.name || '').trim()))) continue;
+      const i = cats.findIndex(c=> c.id === 'transport');
+      cats.splice(i < 0 ? cats.length : i + 1, 0, Object.assign({}, d)); added = true; continue;
+    }
+    cats.push(Object.assign({}, d)); added = true;
+  }
   if(added) save(K.cats, cats);
 })();
 let rules   = load(K.rules, []);

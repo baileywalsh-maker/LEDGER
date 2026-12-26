@@ -436,6 +436,17 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v83 (26 Dec 2026): Travel, and a clearer link card
+
+- **Travel** category (id `travel`, spend, beside Transport), added to existing devices unless a "Travel..." one exists. Airlines,
+  hotels, booking sites, ferries and car hire sort there. `js/37o-travel.js`: Up next shows "N look like travel" until answered
+  (`settings.travelAsked`, synced); the sheet lists past trips found by note or shop, only ticked ones move, only the category changes,
+  Undo on the toast. A hotel/airline rule follows; a person's rule never does. Also under Ctrl+K, "Find travel payments".
+- **Link card** says why a key failed (not allowed into LEDGER-sync, expired, read-only) with the steps, and waits if a sync is running. It only takes Ledger's own
+  key, pasted in: the button that tried another app's key is gone (Bailey: don't tie HQ/TRADER into Ledger).
+- **Copy key for another device** in Settings → Your data → Sync.
+- Tests: new `traveltest.js` (8), linktest now 23.
+
 ## v82 (26 Dec 2026): Ledger 3 — computer layout, linked devices, Plan, Year
 
 - **Linked devices** (`10-start.js`, `37g-safety.js`, `37j-link.js`). Same file (`ledger-sync.json`), now safe for two at once:

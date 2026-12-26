@@ -128,3 +128,11 @@
   input[type=date]{color-scheme:dark;}
   @media (min-width:1000px) and (max-width:1180px){ body.pc{padding-left:calc(212px + 28px); padding-right:28px;} .pc-side{width:212px; padding-left:12px; padding-right:12px;} body.pc header.topbar{right:28px;} body.pc:not([data-x]) div[id^="view-"]:has(> .pc-main){grid-template-columns:minmax(0,1fr) 300px; gap:0 24px;} .tx-table .acct{display:none;} .tx-table .cat{width:160px;} .tx-bar select{flex-basis:130px;} }
   @media (prefers-reduced-motion: reduce){ .pal-box, body.pc .sheet, .tx-bulk, .pc-link.flash{animation:none !important;} }
+
+  /* v83: gather your travel */
+  .tv-sum{display:flex; align-items:baseline; gap:9px; margin:4px 0 14px;} .tv-sum b{font:800 34px var(--display); letter-spacing:-.035em;} .tv-sum span{color:var(--text2); font-size:13.5px;}
+  .tv-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:.5px solid rgba(255,255,255,.07); cursor:pointer;} .tv-row:last-child{border-bottom:0;}
+  .tv-row input{flex:none; width:20px; height:20px; margin:0; accent-color:#d9b44a; color-scheme:dark;} .tv-row > span{flex:1; min-width:0;} .tv-row b{display:block; font-size:14.5px; overflow-wrap:anywhere;} .tv-row small{display:block; font-size:12.5px; color:var(--text2); margin-top:1px;} .tv-row em{font-style:normal; font-weight:700; white-space:nowrap;}
+  #tv-go:disabled{opacity:.4;}
+  .ln-say ol{text-align:left; margin:10px 0 0; padding-left:20px; color:var(--text2); line-height:1.55;} .ln-say ol b{color:var(--text);} .ln-say li{margin-bottom:5px;}
+  .ln-how{text-align:left; margin:0 0 18px; padding:14px 16px 14px 34px; border-radius:18px; background:rgba(255,255,255,.04); color:var(--text2); font-size:14px; line-height:1.5;} .ln-how b{color:var(--text);} .ln-how li + li{margin-top:5px;}

@@ -3,13 +3,14 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
 const APP = path.resolve(process.cwd(), '..', 'app');
 const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), seed = fs.readFileSync(path.join(__dirname, 'seed.js'), 'utf8');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
-const files = {}; let puts = 0, putDelay = 0, badKey = 0;
+const files = {}; let puts = 0, putDelay = 0, badKey = 0, readOnly = false;
 const sha = s => crypto.createHash('sha1').update(s).digest('hex');
 const KEY = 'github_pat' + '_' + 'TESTONLYnotarealkey0000'.repeat(2);
 async function gh(r) {
   const q = r.request(), u = new URL(q.url()), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'ETag' };
   if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
   if ((q.headers().authorization || '') !== 'Bearer ' + KEY) { badKey++; return r.fulfill({ status: 404, headers: h, body: '{}' }); }
+  if (readOnly && q.method() === 'PUT') return r.fulfill({ status: 403, headers: h, body: '{}' });
   const p = u.pathname.split('/contents/')[1];
   if (!p) return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: '[]' });
   if (q.method() === 'GET') {
@@ -44,9 +45,15 @@ const remote = () => JSON.parse(Buffer.from(files['ledger-sync.json'].b64, 'base
   await pc.fill('#ln-key', 'github_pat' + '_' + 'wrong'.repeat(6)); await pc.click('#ln-go'); await pc.waitForTimeout(500);
   ok(/LEDGER-sync/.test(await pc.textContent('#ln-say')) && !(await pc.evaluate(() => syncToken())), 'A key that can\'t open it says why, and is not kept');
   await pc.evaluate(k => localStorage.setItem('hq_sync_token', k), KEY); await pc.reload(); await pc.waitForTimeout(1800);
-  await pc.click('#ln-found'); await pc.waitForTimeout(2500);
+  ok(await pc.evaluate(k => !document.getElementById('link-new').innerHTML.includes(k) && !/HQ|TRADER/.test(document.getElementById('link-new').textContent) && !syncToken(), KEY), 'Another app\'s key on this computer is never touched');
+  await ph.context().grantPermissions(['clipboard-read', 'clipboard-write']); const copied = await ph.evaluate(async () => { document.getElementById('sync-copy').click(); await new Promise(z => setTimeout(z, 300)); return navigator.clipboard.readText(); }); ok(copied === KEY, 'Copy key on the phone copies it');
+  await pc.fill('#ln-key', copied);
+  readOnly = true; await pc.click('#ln-go'); await pc.waitForTimeout(1500);
+  ok(/can only read/.test(await pc.textContent('#ln-say')), 'A key that can read but not write says so, with the fix'); readOnly = false;
+  await pc.evaluate(() => { localStorage.clear(); }); await pc.reload(); await pc.waitForTimeout(1800);
+  await pc.fill('#ln-key', copied); await pc.click('#ln-go'); await pc.waitForTimeout(2500);
   const same = async () => { const f = () => JSON.stringify([txns.slice().sort((a, b) => a.id < b.id ? -1 : 1).map(t => [t.id, t.amount, t.cat, t.date, t.memo || '']), accts.map(a => [a.id, a.name, acctBalance(a.id).toFixed(2)]).sort(), cats.map(c => c.id + c.name).sort(), Object.entries(budgets).sort(), recur.map(r => r.id + r.name + r.amount + r.nextDue).sort(), pots.map(p => p.name + p.target).sort(), settings.freedom, settings.weekStreak, netWorthAt(todayYMD()).toFixed(2)]); return (await ph.evaluate(f)) === (await pc.evaluate(f)); };
-  ok(await pc.evaluate(() => !document.getElementById('link-new') && txns.length > 100), 'One press with the key HQ already uses here brings everything over');
+  ok(await pc.evaluate(() => !document.getElementById('link-new') && txns.length > 100), 'Pasting the phone\'s key brings everything over');
   ok(await pc.evaluate(() => catById('groceries').name === 'Food shop' && settings.freedom === 77000 && settings.weekStreak === 5), 'Renamed categories, goal and streak come too (a blank device never wins)');
   ok(await same(), 'Phone and computer hold exactly the same Ledger');
 

@@ -14,6 +14,7 @@ function uncatList(){
   return txns.filter(needsAttention).sort((a,b)=> String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
 }
 const CAT_HINTS = [
+  [/\bhotel|hostel|airbnb|booking\.com|airlines?\b|airways|ryanair|easyjet|loganair|flight|safetywing|marriott|travelodge|premier inn/, 'travel'],
   [/fuel|petrol|esso|texaco|\bbp\b|shell/, 'transport'],
   [/stagecoach|\bbus\b|train|scotrail|lner|\buber\b(?!\s*eats)|taxi|bolt/, 'transport'],
   [/tesco|lidl|aldi|asda|sainsbury|morrisons|co-?op|iceland|waitrose|spar\b/, 'groceries'],
