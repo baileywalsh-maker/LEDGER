@@ -3,7 +3,7 @@
 Current state and rules only. **Full version history (v55–now) is in `_source/HISTORY.md`.**
 Open it only when you need the detail of an old change (grep for the version, function or key).
 
-Current version: **v83**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
+Current version: **v84**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
 
 ## What Ledger is
 My own money tracker. It mirrors where my money is and where it goes; it never holds money

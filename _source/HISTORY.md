@@ -436,6 +436,10 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v84 (26 Dec 2026): tab logo
+
+- Browser tab icon: `favicon.svg` plus 32 and 64px PNGs, the L and gold line drawn larger so it reads at tab size. Phone icon unchanged.
+
 ## v83 (26 Dec 2026): Travel, and a clearer link card
 
 - **Travel** category (id `travel`, spend, beside Transport), added to existing devices unless a "Travel..." one exists. Airlines,

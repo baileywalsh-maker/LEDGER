@@ -11,6 +11,10 @@
 <!-- iOS bakes the home-screen icon in at "Add to Home Screen" and never
      refreshes it, so a new mark only appears on a fresh add. 180 is the size
      iOS actually wants. -->
+<!-- v84: the browser tab -->
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Ledger</title>
@@ -13188,7 +13192,7 @@ document.getElementById('s-cal').addEventListener('click', e=>{ if(e.target.clos
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 83;
+const APP_VERSION = 84;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 

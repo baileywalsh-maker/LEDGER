@@ -1,5 +1,5 @@
-const CACHE = 'ledger-v83';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'ledger-v84';
+const ASSETS = ['./', './index.html', './manifest.json', './favicon.svg', './favicon-32.png', './favicon-64.png', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
