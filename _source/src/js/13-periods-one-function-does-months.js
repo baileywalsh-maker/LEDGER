@@ -23,7 +23,7 @@ const REFUND_WINDOW_DAYS = 21;
 
 // Money in that you have filed as real earnings is never a refund, whatever the
 // description says. Your own filing beats any guess this could make.
-const NOT_A_REFUND = {income:1, trading:1, transfers:1};
+const NOT_A_REFUND = {income:1, gift:1, trading:1, transfers:1};
 
 const daysApart = (a, b) => Math.round((parseYMD(b) - parseYMD(a)) / 86400000);
 

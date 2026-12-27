@@ -1,0 +1,32 @@
+// v86: the Gifts category.
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const APP = path.resolve(process.cwd(), '..', 'app'); const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), seed = fs.readFileSync(path.join(__dirname, 'seed.js'), 'utf8');
+let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+(async () => {
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const pg = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' })).newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
+  await pg.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname !== 'localhost') return r.abort(); return u.pathname === '/' ? r.fulfill({ body: html, contentType: 'text/html' }) : r.fulfill({ status: 404, body: '' }); });
+  await pg.goto('http://localhost/'); await pg.evaluate(s => { localStorage.clear(); eval(s);
+    const g = k => JSON.parse(localStorage.getItem(k) || 'null'), t = g('ledger:txns'), n = new Date(), d = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    const add = (id, dir, amount, desc, cat, note) => t.push({ id, date: d, dir, amount, desc, cat, note, acct: 'wgbp' });
+    add('g1', 'in', 50, 'Test Person · DEPOSIT', null, 'Payment Reference: HAPPY BIRTHDAY'); add('g2', 'in', 12, 'Test Person · DEPOSIT', null, 'Payment Reference: LUNCH');
+    add('g3', 'out', 30, 'Testshop Homeware', 'shopping'); add('g4', 'in', 30, 'Testshop Homeware', 'otherin');
+    localStorage.setItem('ledger:txns', JSON.stringify(t));
+    localStorage.setItem('ledger:cats', JSON.stringify([{ id: 'shopping', name: 'Shopping', kind: 'spend', colour: '#d68b4a' }, { id: 'income', name: 'My pay', kind: 'income', colour: '#4aa87a' }, { id: 'transfers', name: 'Transfers', kind: 'transfer', colour: '#8a94a6' }])); }, seed);
+  await pg.reload(); await pg.waitForTimeout(2600); const q = (f, a) => pg.evaluate(f, a);
+  ok(await q(() => { const i = cats.findIndex(c => c.id === 'gift'); return cats[i].name === 'Gifts' && cats[i].kind === 'income' && cats[i - 1].id === 'income' && cats[i - 1].name === 'My pay'; }), 'Gifts sits right after Income, your own names kept');
+  ok(await q(() => suggestCats(txns.find(t => t.id === 'g1'))[0] === 'gift' && !suggestCats({ id: 'x', dir: 'out', desc: 'Gift shop' }).includes('gift')), 'A birthday payment suggests Gifts first; buying at a gift shop does not');
+  const B = await q(() => ({ r: rules.length, inn: monthTotals(monthKey(new Date())).inn }));
+  await q(() => openSort()); await pg.waitForTimeout(500); await pg.screenshot({ path: path.join('..', 'shots', 'gift-sort.png') });
+  await pg.click('[data-srow="g1"] [data-pick="gift"]'); await pg.waitForTimeout(500);
+  ok(await q(r => txns.find(t => t.id === 'g1').cat === 'gift' && !txns.find(t => t.id === 'g2').cat && rules.length === r, B.r), 'Only that payment is filed; the same person\'s other payment is left and nothing is remembered');
+  ok(await q(() => /just this one/.test(document.getElementById('toast-t').textContent)), 'It says it was just this one');
+  ok(await q(i => Math.abs(monthTotals(monthKey(new Date())).inn - i) < .01, B.inn), 'A gift still counts as money in');
+  ok(await q(() => !mbAskable(txns.find(t => t.id === 'g1'))), 'Never asked whether a gift is money back');
+  ok(await q(() => { const u = !!pairing().used.g4; txns.find(t => t.id === 'g4').cat = 'gift'; save(K.txns, txns); return u && !pairing().used.g4; }), 'A gift never cancels a purchase');
+  await q(() => { document.querySelectorAll('.backdrop.on, .backdrop.open').forEach(x => closeSheet(x.id)); });
+  ok(await q(() => { const p = syncPackLocal(); return p.cats.some(c => c.id === 'gift') && p.txns.find(t => t.id === 'g1').cat === 'gift'; }), 'It goes to the other device');
+  await q(() => { cats = cats.filter(c => c.id !== 'gift').concat([{ id: 'mine1', name: 'Gift money', kind: 'income', colour: '#fff' }]); save(K.cats, cats); });
+  await pg.reload(); await pg.waitForTimeout(1500); ok(await q(() => !cats.some(c => c.id === 'gift') && cats.some(c => c.id === 'mine1')), 'One you made yourself is kept instead');
+  ok(!errs.length, 'No errors ' + errs.join('|')); console.log(pass + ' passed, ' + fail + ' failed'); await b.close();
+})();

@@ -47,7 +47,7 @@ function ciRangeLabel(a, b){
 }
 
 // ---------- money back: who, what, suggestions ----------
-const MB_SKIP_CATS = {income:1, trading:1, invested:1, taxrebate:1};
+const MB_SKIP_CATS = {income:1, gift:1, trading:1, invested:1, taxrebate:1};
 // "TEST PERSON · DEPOSIT" -> "Test Person"
 function mbWho(t){
   let s = String(t.desc||'').split(' · ')[0].trim() || 'Money in';

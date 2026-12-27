@@ -719,6 +719,7 @@ const DEFAULT_CATS = [
   {id:'fun', name:'Going out', kind:'spend', colour:'#d64a8b'},
   {id:'other', name:'Other', kind:'spend', colour:'#6b7684'},
   {id:'income', name:'Income', kind:'income', colour:'#4aa87a'},
+  {id:'gift', name:'Gifts', kind:'income', colour:'#e58fa3'},   // v86: money given to you
   {id:'trading', name:'Trading', kind:'income', colour:'#c9a227'},
   // Money arriving is not all earnings. A fuel station refunding the difference
   // is not income, and filing it as income overstates what you actually make —
@@ -751,6 +752,12 @@ let cats    = load(K.cats, DEFAULT_CATS);
       // Made your own already? Then that is the one. Otherwise it sits beside Transport.
       if(cats.some(c=> /^travel/i.test(String(c.name || '').trim()))) continue;
       const i = cats.findIndex(c=> c.id === 'transport');
+      cats.splice(i < 0 ? cats.length : i + 1, 0, Object.assign({}, d)); added = true; continue;
+    }
+    if(d.id === 'gift'){
+      // Same idea: keep one you made yourself, otherwise it sits right after Income.
+      if(cats.some(c=> c.kind === 'income' && /^gifts?\b/i.test(String(c.name || '').trim()))) continue;
+      const i = cats.findIndex(c=> c.id === 'income');
       cats.splice(i < 0 ? cats.length : i + 1, 0, Object.assign({}, d)); added = true; continue;
     }
     cats.push(Object.assign({}, d)); added = true;

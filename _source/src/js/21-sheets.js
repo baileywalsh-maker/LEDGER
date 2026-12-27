@@ -273,6 +273,7 @@ function merchantKey(desc){
 }
 
 function offerRule(desc, cat){
+  if(cat === 'gift') return;   // one gift says nothing about the next payment from them
   const key = merchantKey(desc);
   if(!key || key.length < 3) return;
   if(rules.some(r=>r.match.toLowerCase() === key)) return;

@@ -622,7 +622,7 @@ function renderBulk(){
       const ids = new Set(g.items.map(t=>t.id));
       txns = txns.map(t=> ids.has(t.id) ? {...t, cat} : t);
       // Remember it, so this merchant never needs tagging again.
-      if(g.key && g.key.length >= 3 && !rules.some(r=>r.match.toLowerCase()===g.key)){
+      if(cat !== 'gift' && g.key && g.key.length >= 3 && !rules.some(r=>r.match.toLowerCase()===g.key)){
         rules.push({match:g.key, cat});
         save(K.rules, rules);
       }

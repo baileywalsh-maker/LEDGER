@@ -436,6 +436,14 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v86 (27 Dec 2026): Gifts
+
+- New money-in category **Gifts** (id `gift`), right after Income. Added once to existing devices; a money-in category already called Gift(s) is kept instead.
+- Counts as money in (and in You keep), but never as pay (payday countdown, employers, tax figures use `income` only).
+- Never matched to a purchase as a refund, never asked about as money back. Filing one is a one-off: only that payment, no rule for the sender.
+- Suggested first when a money in mentions gift, birthday, bday, Christmas or xmas. Never filed by itself.
+- Tests: new `gifttest.js`.
+
 ## v85 (26 Dec 2026): the Accountant
 
 - New page `view-advisor` (`js/37p-accountant.js`): sidebar on the computer (key 5), a card under Up next on the phone's Home, and Ctrl+K passes

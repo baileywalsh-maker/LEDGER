@@ -25,6 +25,7 @@ const CAT_HINTS = [
   [/rent|council|energy|electric|water|vodafone|\bo2\b|\bee\b|broadband/, 'rent'],
   [/\bbar\b|\bpub\b|club|cinema|odeon|\bvue\b|ticket/, 'fun'],
   [/salary|wages|payroll/, 'income'],
+  [/\bgifts?\b|birthday|\bbday\b|christmas|\bxmas\b/, 'gift'],
   [/refund/, 'refunds'],
   [/coinbase|pearler|binance|kraken|trading ?212|vanguard|freetrade|etoro|commsec|selfwealth|spaceship|raiz|swyftx|coinspot|bitpanda|revolut ?(?:invest|crypto)/, 'invested'],
 ];
@@ -71,15 +72,18 @@ function showToast(html, undoFn){
 function hideToast(){ clearTimeout(toastTimer); const el = document.getElementById('toast'); if(el) el.hidden = true; }
 
 function fileShop(t, cat){
+  // v86: a gift is a one-off. The next payment from the same person may be them paying
+  // you back, so only this one is filed and nothing is remembered.
+  const once = cat === 'gift';
   const key = sortKey(t);
-  const ids = txns.filter(x=> needsCat(x) && x.dir === t.dir && sortKey(x) === key).map(x=>x.id);
+  const ids = once ? [t.id] : txns.filter(x=> needsCat(x) && x.dir === t.dir && sortKey(x) === key).map(x=>x.id);
   if(!ids.includes(t.id)) ids.push(t.id);
   const idset = new Set(ids);
   const before = {};
   txns = txns.map(x=>{ if(!idset.has(x.id)) return x; before[x.id] = x.cat; return {...x, cat}; });
   let ruleAdded = null;
   const mk = merchantKey(t.desc);
-  if(mk && mk.length >= 3 && !rules.some(r=>String(r.match||'').toLowerCase() === mk)){
+  if(!once && mk && mk.length >= 3 && !rules.some(r=>String(r.match||'').toLowerCase() === mk)){
     rules.push({match:mk, cat}); save(K.rules, rules); ruleAdded = mk;
   }
   save(K.txns, txns);
@@ -142,7 +146,7 @@ function wireSortRows(box, after){
       buzz();
       ch.ids.forEach(i=> box.querySelectorAll('[data-srow]').forEach(r=>{ if(r.dataset.srow === i) r.classList.add('going'); }));
       const n = ch.ids.length;
-      showToast('<b>'+esc(ch.name)+' → '+esc(catById(cat).name)+'</b><br><span>'+(n > 1 ? n+' sorted · ' : '')+'remembered for next time</span>',
+      showToast('<b>'+esc(ch.name)+' → '+esc(catById(cat).name)+'</b><br><span>'+(cat === 'gift' ? 'just this one' : (n > 1 ? n+' sorted · ' : '')+'remembered for next time')+'</span>',
         ()=>{ unfileShop(ch); render(); after(); });
       setTimeout(()=>{ render(); after(); }, 250);
     };
