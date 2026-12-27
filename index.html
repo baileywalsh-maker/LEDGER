@@ -462,7 +462,7 @@
     margin:2px auto 14px; position:relative; flex:none; touch-action:none;
     transition:opacity .15s, transform .15s;}
   /* A 5px bar is not a target. The grab area spans the sheet and is 44px tall. */
-  .grab::after{content:''; position:absolute; left:-240px; right:-240px; top:-16px; bottom:-19px;}
+  .grab::after{content:''; position:absolute; left:max(-230px, calc(24px - 50vw)); right:max(-230px, calc(24px - 50vw)); top:-16px; bottom:-19px;}
   .sheet.dragging .grab{opacity:1; transform:scaleX(1.15);}
 
   .lab{display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text3); margin-bottom:5px;}
@@ -1487,6 +1487,7 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
       <p class="note" id="sync-conflicts" style="margin:10px 0 0; display:none;"></p>
     </div>
   </div>
+  <div class="card" style="margin-top:12px;"><div class="lrow tap" id="open-taps"><div><div class="d1">Live payments</div><div class="d2" id="tap-sub">Tap your phone to pay and it appears here</div></div><div class="amtcol"><i class="ti ti-chevron-right" style="color:var(--text3)"></i></div></div></div>
   <button class="btn ghost" data-close-sheet="set-data-backdrop">Done</button>
 </div></div>
 <div class="backdrop" id="targets-backdrop"><div class="sheet">
@@ -2108,6 +2109,14 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   .sn-l{padding:2px 0 8px 20px;} .sn-l > div{display:flex; align-items:center; gap:10px; padding:8px 0;} .sn-l span{flex:1; min-width:0;} .sn-l span b{display:block; font-size:13.5px; font-weight:600; overflow-wrap:anywhere;} .sn-l small{color:var(--text2); font-size:12px;} .sn-l em{font-style:normal; font-size:13.5px;}
   .sn-l button{flex:none; min-height:32px; padding:0 11px; border-radius:16px; border:.5px solid rgba(255,255,255,.16); background:none; color:var(--text2); font:inherit; font-size:12.5px; cursor:pointer;}
   .sn-g{margin:18px 0 2px;} .sn-g b{display:block; font-size:15px;} .sn-g small{color:var(--text2); font-size:12.5px;}
+/* v88: trips and live payments */
+  .tr-card{display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:12px 0; background:none; border:0; border-bottom:.5px solid rgba(255,255,255,.07); color:inherit; font:inherit; text-align:left; cursor:pointer;} .tr-card:first-child{padding-top:0;} .tr-card:last-child{border-bottom:0; padding-bottom:0;}
+  .tr-card > span{flex:1; min-width:0;} .tr-card > span b{display:block; font-size:16px;} .tr-card small{display:block; color:var(--text2); font-size:12.5px; line-height:1.5;} .tr-card > b{font-size:20px;}
+  .tr-loose p{margin:0; font-size:14px; color:var(--text2);} .tr-loose p b{color:var(--text);} .tr-card + .tr-loose{padding-top:12px;} .tr-loose div{display:flex; flex-wrap:wrap; gap:8px;} .tr-loose div:not(:empty){margin-top:12px;} .tr-loose button{min-height:40px; padding:0 15px; border-radius:20px; border:.5px solid rgba(217,180,74,.45); background:none; color:#d9b44a; font:inherit; font-size:14px; font-weight:600; cursor:pointer;}
+  .tr-l{display:block; margin:12px 0 5px; color:var(--text2); font-size:13px;} .tr-dates{display:grid; grid-template-columns:1fr 1fr; gap:10px;} .tr-dates > div{min-width:0;} #trip-body{overflow-x:clip;} .tr-dates input{-webkit-appearance:none; appearance:none; width:100%; min-width:0; box-sizing:border-box; color-scheme:dark;} #tr-name{width:100%; box-sizing:border-box;} #trip-body .tv-row input:disabled{opacity:.5;}
+  .tp-list{margin-top:12px;} .tp-s{display:flex; gap:13px; padding:13px 0; border-bottom:.5px solid rgba(255,255,255,.07);} .tp-s:last-child{border-bottom:0;} .tp-s > i{flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:rgba(217,180,74,.16); color:#d9b44a; font-style:normal; font-size:13px; font-weight:700;} .tp-s > div{flex:1; min-width:0;} .tp-s b{font-size:14.5px;} .tp-s p{margin:4px 0 0; color:var(--text2); font-size:13.5px; line-height:1.75;} .tp-s .btn{margin-top:10px;}
+  .tp-v{display:inline-block; padding:0 7px; border-radius:6px; background:rgba(255,255,255,.08); color:var(--text); font-size:12.5px; line-height:1.6; overflow-wrap:anywhere;}
+  .tp-c{display:flex; align-items:center; gap:12px; padding:8px 0;} .tp-c span{flex:1; min-width:0; font-size:14px;} .tp-c select{max-width:50%;}
   .ac-steps .ask{opacity:.85;} .ac-steps .ask i{border-style:dashed; color:var(--text2);}
 
 </style>
@@ -2315,6 +2324,8 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
 </div></div>
 
 <!-- ============ v83: gather your travel ============ -->
+<div class="backdrop" id="taps-backdrop"><div class="sheet"><div class="grab"></div><div id="taps-body"></div></div></div>
+<div class="backdrop" id="trip-backdrop"><div class="sheet"><div class="grab"></div><div id="trip-body"></div></div></div>
 <div class="backdrop" id="sense-backdrop"><div class="sheet"><div class="grab"></div><div id="sense-body"></div></div></div>
 <div class="backdrop" id="travel-backdrop"><div class="sheet"><div class="grab"></div><div id="travel-body"></div></div></div>
 
@@ -7207,7 +7218,7 @@ function findNearDupes(incoming){
   // Auto-posted charges have their own, better-informed path in
   // findAutoMatches(). Leaving them here too would offer to resolve the same
   // row twice, with the second offer acting on something already removed.
-  const manual = txns.filter(t=>!t.imported && !t.auto && t.dir!=='transfer');
+  const manual = txns.filter(t=>!t.imported && !t.live && !t.auto && t.dir!=='transfer');
   const hits = [];
   for(const inc of incoming){
     for(const m of manual){
@@ -8511,6 +8522,8 @@ document.getElementById('imp-go').onclick = ()=>{
   if(!out.length) return;
   if(out.some(t=>!t.acct)){ alert('Choose which account these belong to first.'); return; }
   const acct = document.getElementById('imp-acct').value;
+  // v88: payments your phone already told Ledger about become these rows, keeping what you filed.
+  tapSettled = 0; out = tapSettle(out);
   // Anything already present is enriched rather than added a second time.
   const existing = findExisting(out, acct);
   alreadyN += existing.length;
@@ -8561,6 +8574,7 @@ document.getElementById('imp-go').onclick = ()=>{
       return;
     }
     render();
+    if(tapSettled){ showToast('<b>' + tapSettled + '</b> phone payment' + (tapSettled === 1 ? '' : 's') + ' confirmed by your statement'); return; }
     alert('Nothing new to import — everything in that file was already in Ledger.');
     return;
   }
@@ -8587,7 +8601,7 @@ document.getElementById('imp-go').onclick = ()=>{
   if(out.length) sfx('typewriter');
   const wasFlowing = weekFlow;
   closeSheet('import-backdrop');
-  if(ciOpen) ciMeta.import = {added: out.length, already: alreadyN, superseded};
+  if(ciOpen) ciMeta.import = {added: out.length, already: alreadyN + tapSettled, superseded};
   else switchView('spend');
   // v50: a results sheet instead of an alert, with the untagged merchants one
   // tap away. During the Sunday check-in the check-in sheet is the summary, so
@@ -13248,7 +13262,7 @@ document.getElementById('s-cal').addEventListener('click', e=>{ if(e.target.clos
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 87;
+const APP_VERSION = 88;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 
@@ -14536,7 +14550,7 @@ async function paintHealth(){
 // switch, alerts, sounds, haptics, hidden figures and which sections are folded.
 const PREF_KEYS = ['freedom', 'freedomTargets', 'currency', 'secondary', 'secPrev', 'goals', 'nwMilestone', 'autoPost',
   'ciLast', 'ciSkip', 'ciAcct', 'weekStreak', 'weekStreakWeek', 'weekDismissed', 'weekSnooze', 'monthsComplete', 'monthDismissed', 'monthSnooze',
-  'lastCheck', 'lastImport', 'lastInvImport', 'lastAssetVal', 'lastBackup', 'closeBal', 'importSigs', 'invCur', 'subDeclined', 'rateBoard', 'fxLog', 'fxFixes', 'plan', 'travelAsked', 'advisor', 'senseSkip'];
+  'lastCheck', 'lastImport', 'lastInvImport', 'lastAssetVal', 'lastBackup', 'closeBal', 'importSigs', 'invCur', 'subDeclined', 'rateBoard', 'fxLog', 'fxFixes', 'plan', 'travelAsked', 'advisor', 'senseSkip', 'trips', 'taps'];
 const PREF_BASE = 'ledger:prefs-base';
 function prefsOf(s){ const p = {}; PREF_KEYS.forEach(k=>{ if(s[k] !== undefined && s[k] !== null) p[k] = s[k]; }); return p; }
 function prefHashes(p){ const h = {}; PREF_KEYS.forEach(k=>{ h[k] = p[k] === undefined ? '' : syncHash(JSON.stringify(p[k])); }); return h; }
@@ -15968,16 +15982,19 @@ function billMatch(r, t){
 
 // ---------- what kind of payment ----------
 function senseKinds(){
-  const P = pairing(); if(P.kinds && P.kindsRecur === recur) return P.kinds;
+  const P = pairing(); if(P.kinds && P.kindsRecur === recur && P.kindsTrips === settings.trips) return P.kinds;
   const K2 = Object.create(null), tv = travelCat(), net = t=> Math.max(0, t.amount - (P.off[t.id] || 0)), loose = [];
   txns.forEach(t=>{
     if(t.dir !== 'out') return;
     const amt = net(t), put = (k, why)=>{ K2[t.id] = {t, k, amt, why}; };
     if(isMoved(t.cat)) return put('moved', catById(t.cat).name);
     if(t.sense === 'day' || t.sense === 'once') return put(t.sense, 'You set this');
+    const tr = tripBy(t.trip), on = tripOn(t.date);
+    if(tr) return put('trip', tr.name);
     if(t.cat === tv) return put('trip', 'Travel');
     if(TRAVEL_NOTE.test(t.memo || '') || TRAVEL_SHOP.test(l2Short(t))) return put('trip', 'Looks like a trip');
     if(recur.some(r=> billMatch(r, t))) return put('bill', 'On your bills list');
+    if(on) return put('trip', 'During ' + on.name);
     put('day', ''); loose.push(K2[t.id]);
   });
   // Big for you, and not a habit. Big: well above what you normally pay in one go.
@@ -15988,17 +16005,18 @@ function senseKinds(){
     const days = new Set(by[shopKey(x.t)].filter(y=> y !== x && y.t.date !== x.t.date && y.amt > x.amt / 2 && y.amt < x.amt * 2 && Math.abs(daysApart(y.t.date, x.t.date)) <= 120).map(y=> y.t.date));
     if(days.size < 2){ x.k = 'once'; x.why = 'Big, and not a habit'; }
   });
-  P.kinds = K2; P.kindsRecur = recur; return K2;
+  P.kinds = K2; P.kindsRecur = recur; P.kindsTrips = settings.trips; P.every = null; return K2;
 }
 // The last 8 weeks you have payments for. It stops at your last import, so days Ledger
 // hasn't seen yet never make you look cheaper than you are.
 function everyday(){
-  const P = pairing(); if(P.every && P.everyDay === todayYMD() && P.kindsRecur === recur) return P.every;
-  const today = todayYMD(), seen = txns.filter(t=> t.date <= today && !t.auto).map(t=> t.date).sort(), kinds = senseKinds();
+  const P = pairing(); if(P.every && P.everyDay === todayYMD() && P.kindsRecur === recur && P.kindsTrips === settings.trips) return P.every;
+  const today = todayYMD(), seen = txns.filter(t=> t.date <= today && !t.auto && !t.live).map(t=> t.date).sort(), kinds = senseKinds();
   const E = {perDay: 0, days: 0, to: today, sum: {day: 0, bill: 0, trip: 0, once: 0}, list: {day: [], bill: [], trip: [], once: []}};
   if(seen.length){
     E.to = seen[seen.length - 1]; const e = parseYMD(E.to), s = ymd(new Date(e.getFullYear(), e.getMonth(), e.getDate() - 55)); E.from = seen[0] > s ? seen[0] : s;
-    E.days = Math.max(7, daysApart(E.from, E.to) + 1);
+    let away = 0; for(let d = parseYMD(E.from); ymd(d) <= E.to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) if(tripOn(ymd(d))) away++;
+    E.days = Math.max(7, daysApart(E.from, E.to) + 1 - away); E.away = away;
     Object.values(kinds).forEach(x=>{ if(x.k === 'moved' || x.amt < .005 || x.t.date < E.from || x.t.date > E.to) return; E.sum[x.k] += x.amt; E.list[x.k].push(x); });
     // Money a shop gave back that Ledger couldn't tie to one purchase still comes off.
     E.perDay = Math.max(0, E.sum.day - shopBack(txns.filter(t=> t.date >= E.from && t.date <= E.to))) / E.days;
@@ -16041,12 +16059,14 @@ function senseFind(){
     out.push({g: 'back', t, p: s[0].p, on: s[0].score >= 45 && (!s[1] || s[0].score - s[1].score >= 20), why: s[0].why.join(', ')});
   });
   if(settings.travelAsked) travelFind().forEach(r=>{ if(!skip[r.t.id] && !taken.has(r.t.id)) out.push({g: 'trip', t: r.t, on: r.on, why: 'In ' + catById(r.t.cat).name}); });
+  tapLost().forEach(t=>{ if(!skip[t.id]) out.push({g: 'tap', t, on: false, why: 'Tapped on your phone, not on your statement'}); });
   return out.sort((a,b)=> b.t.date < a.t.date ? -1 : 1);
 }
 const SENSE_G = {
   back: ['Money back', 'Comes off what you bought, so it isn\'t counted twice.'],
   own: ['Your own money', 'Moved between your accounts. Not income, not spending.'],
-  trip: ['Trips', 'Goes to Travel.']
+  trip: ['Trips', 'Goes to Travel.'],
+  tap: ['Never reached your bank', 'Declined or cancelled? Tick to remove it.']
 };
 let snRows = [];
 function openSense(){
@@ -16063,10 +16083,11 @@ function senseApply(){
   const old = txns, oldSkip = settings.senseSkip, did = snRows.filter(r=> r.on), act = new Map(did.map(r=> [r.t.id, r])), skip = Object.assign({}, oldSkip);
   snRows.filter(r=> !r.on).forEach(r=>{ skip[r.t.id] = 1; });
   if(did.length) snapshot('Match ' + plural(did.length, 'payment'));
+  const drop = new Set(did.filter(r=> r.g === 'tap').map(r=> r.t.id)); if(drop.size) txns = txns.filter(t=> !drop.has(t.id) && !drop.has(t.splitOf));
   txns = txns.map(t=>{ const r = act.get(t.id); return !r ? t : r.g === 'back' ? {...t, backFor: r.p.id} : {...t, cat: r.g === 'own' ? 'own' : travelCat()}; });
   settings.senseSkip = skip; save(K.txns, txns); save(K.settings, settings); sfx('pencil'); buzz(); closeSheet('sense-backdrop'); render();
   const prev = new Map(old.filter(t=> act.has(t.id)).map(t=> [t.id, t]));
-  showToast(did.length ? '<b>' + did.length + '</b> matched. Your figures are updated' : 'Left as they were', ()=>{ txns = txns.map(t=> prev.get(t.id) || t); settings.senseSkip = oldSkip || {}; save(K.txns, txns); save(K.settings, settings); render(); });
+  showToast(did.length ? '<b>' + did.length + '</b> matched. Your figures are updated' : 'Left as they were', ()=>{ const cut = old.filter(t=> (drop.has(t.id) || drop.has(t.splitOf)) && !txns.some(x=> x.id === t.id)); txns = txns.map(t=> prev.get(t.id) || t).concat(cut); settings.senseSkip = oldSkip || {}; save(K.txns, txns); save(K.settings, settings); render(); });
 }
 const senseUpNext = l2UpNext;
 l2UpNext = function(){
@@ -16098,6 +16119,227 @@ function senseCard(){
 const senseAdvisor = renderAccountant;
 renderAccountant = function(){ senseAdvisor(); senseCard(); };
 AC_ASK.unshift(['normal', /\b(normal|usual|typical|average)\b.*\b(day|week|month|spend\w*)\b|\bspend\w* (a|per|each|every) (day|week)\b/, ()=>{ const E = everyday(); return {t: money0(E.perDay) + ' on a normal day', rows: [['A week', E.perDay * 7], ['A month, with bills', E.month]], p: ['From ' + E.days + ' days of payments. Left out: ' + money0(E.sum.trip) + ' of trips and ' + money0(E.sum.once) + ' of one-offs.', 'If something is on the wrong side, change it under "What\'s normal for you" below.']}; }]);
+
+// ============================================================
+// v88: live payments. Your iPhone tells Ledger about an Apple Pay tap as it happens.
+//   - an automation in Apple's Shortcuts app drops a tiny file in the private sync repo:
+//     taps/<yyyyMMddHHmmss>.json holding "amount | shop | card"
+//   - whichever device is open picks it up, adds the payment, then removes the file
+//   - the bank statement stays the truth: when its row arrives it takes the tap's place and
+//     keeps the category, note, split, trip and link you gave it. Never counted twice.
+// Saved: settings.taps {on, cards: {card name: account id}} (synced); txn.live true until the
+// statement confirms it. Nothing is asked of GitHub unless this is on.
+// ============================================================
+const TAP_DIR = CLOUD_BASE + '/contents/taps', TAP_SEEN = 'ledger:tapseen';
+const tapSet = ()=> settings.taps || {}, tapOn = ()=> !!tapSet().on && linkReady();
+const tapSeen = ()=>{ try{ return JSON.parse(localStorage.getItem(TAP_SEEN)) || []; }catch(e){ return []; } };
+const tapMark = n =>{ try{ localStorage.setItem(TAP_SEEN, JSON.stringify(tapSeen().filter(x=> x !== n).concat(n).slice(-300))); }catch(e){} };
+const TAP_SIGN = [[/US\$/, 'USD'], [/R\$/, 'BRL'], [/AU?\$/, 'AUD'], [/CA\$|C\$/, 'CAD'], [/NZ\$/, 'NZD'], [/S\/\.?/, 'PEN'], [/£/, 'GBP'], [/€/, 'EUR'], [/¥/, 'JPY'], [/\$/, 'USD']];
+// "£4.20", "US$1,204.50", "12,40 €", "CLP 5.000"
+function tapMoney(s){
+  s = String(s || '').trim(); const code = (s.match(/\b[A-Z]{3}\b/) || [])[0], sign = TAP_SIGN.find(([re])=> re.test(s));
+  let n = (s.match(/\d[\d.,\s\u00a0]*/) || [''])[0].replace(/[\s\u00a0]/g, '').replace(/[.,]$/, '');
+  const last = Math.max(n.lastIndexOf('.'), n.lastIndexOf(',')), dec = last >= 0 && n.length - last - 1 !== 3 ? last : -1;
+  n = dec < 0 ? n.replace(/[.,]/g, '') : n.slice(0, dec).replace(/[.,]/g, '') + '.' + n.slice(dec + 1);
+  return {n: Number(n) || 0, cur: code || (sign ? sign[1] : curCode())};
+}
+function tapAccount(card){
+  const c = tapSet().cards || {}; if(c[card] && accts.some(a=> a.id === c[card])) return c[card];
+  const on = accts.filter(a=> a.type === 'current'), k = squash(card);
+  const hit = on.find(a=> squash(a.name).length > 2 && k.includes(squash(a.name))); if(hit) return hit.id;
+  // Otherwise the account your payments usually come from.
+  const n = {}; txns.slice(-200).forEach(t=>{ if(t.dir === 'out') n[t.acct] = (n[t.acct] || 0) + 1; });
+  return (on.slice().sort((a,b)=> (n[b.id] || 0) - (n[a.id] || 0))[0] || accts[0] || {}).id;
+}
+// One file becomes one payment, or null if the phone sent it blank.
+async function tapRead(name, text){
+  const [a, shop, card] = String(text).split('|').map(x=> x.trim()), m = tapMoney(a), d = name.match(/^(\d{4})(\d\d)(\d\d)/);
+  if(!(m.n > 0) || !accts.length) return null;
+  const t = {id: 'tap-' + name.replace(/\W.*$/, ''), date: d && Number(d[2]) <= 12 && Number(d[3]) <= 31 ? d[1] + '-' + d[2] + '-' + d[3] : todayYMD(), amount: Math.round(m.n * 100) / 100, dir: 'out', acct: tapAccount(card || ''), toAcct: null, desc: shop || 'Apple Pay', live: true};
+  if(card) t.tapCard = card;
+  if(m.cur !== curCode()){
+    const r = await fetchJSON('https://api.coinbase.com/v2/exchange-rates?currency=' + m.cur, 7000), x = Number(((r && r.data && r.data.rates) || {})[curCode()]);
+    if(!(x > 0)) throw new Error('no rate');   // left where it is and tried again
+    t.srcCur = m.cur; t.srcAmount = t.amount; t.amount = Math.max(.01, Math.round(m.n * x * 100) / 100);
+  }
+  t.cat = guessCategory(t.desc, 'out') || null;
+  return t;
+}
+// Is this tap the payment on that statement row? Shops can charge a little more (a tip) or
+// less (a fuel pump), so the same shop is given room. A different name needs the same amount.
+function tapFits(t, row){
+  if(row.dir !== 'out' || (t.acct && row.acct && t.acct !== row.acct)) return 0;
+  const gap = daysApart(t.date, row.date); if(gap < -1 || gap > 6) return 0;
+  const amt = t.splitTotal || t.amount, off = Math.abs(row.amount - amt) / Math.max(.01, amt), key = merchantKey(t.desc), same = !!key && merchantAgrees(key, row), near = t.srcCur ? .06 : 0;
+  if(Math.abs(row.amount - amt) < .005) return (same ? 100 : 60) - Math.abs(gap);
+  if(off <= near) return (same ? 80 : 40) - Math.abs(gap);
+  return same && off <= .25 ? 30 - Math.abs(gap) : 0;
+}
+function tapSettle(rows){
+  const live = txns.filter(t=> t.live && !t.splitOf); if(!live.length) return rows;
+  const pairs = []; live.forEach(t=> rows.forEach((r, i)=>{ const s = tapFits(t, r); if(s > 0) pairs.push({t, i, s}); }));
+  pairs.sort((a,b)=> b.s - a.s); const got = new Map(), gone = new Set();
+  pairs.forEach(p=>{ if(got.has(p.t.id) || gone.has(p.i)) return; got.set(p.t.id, rows[p.i]); gone.add(p.i); });
+  if(!got.size) return rows;
+  txns = txns.map(t=>{
+    const r = got.get(t.splitOf || t.id); if(!r || !t.live) return t;
+    const n = {...t, date: r.date, desc: r.desc, note: r.note, acct: r.acct, imported: true}; delete n.live; delete n.tapCard;
+    ['srcCur','srcAmount','fxRate','orig'].forEach(k=>{ if(r[k] !== undefined) n[k] = r[k]; else if(k !== 'fxRate' && k !== 'orig') delete n[k]; });
+    if(!t.splitOf){
+      if(!t.splitTotal) n.amount = r.amount;
+      else { const more = Math.round((r.amount - t.splitTotal) * 100) / 100; if(t.amount + more > 0){ n.amount = Math.round((t.amount + more) * 100) / 100; n.splitTotal = r.amount; } }
+      if(!n.cat) n.cat = r.cat;
+    }
+    return n;
+  });
+  save(K.txns, txns); tapSettled = got.size;
+  return rows.filter((r, i)=> !gone.has(i));
+}
+let tapSettled = 0, tapBusy = false, tapEtag = '', tapErr = '', tapBlank = 0;
+async function tapPull(force){
+  if(!tapOn() || tapBusy || (!force && document.visibilityState !== 'visible') || navigator.onLine === false) return 0;
+  tapBusy = true; let added = 0;
+  try{
+    const h = {'Authorization': 'Bearer ' + syncToken(), 'Accept': 'application/vnd.github+json'}, lh = tapEtag && !force ? Object.assign({'If-None-Match': tapEtag}, h) : h;
+    const r = await fetch(TAP_DIR, {headers: lh, cache: 'no-store'});
+    if(r.status === 200){
+      const list = (await r.json()).filter(f=> f.type === 'file' && /^\d{8}.*\.json$/.test(f.name)); let left = 0; const done = [];
+      for(const f of list.slice(0, 30)){
+        const id = 'tap-' + f.name.replace(/\W.*$/, '');
+        if(!tapSeen().includes(f.name) && !txns.some(t=> t.id === id)){
+          try{
+            const g = await fetch(TAP_DIR + '/' + f.name, {headers: h, cache: 'no-store'}); if(g.status === 404) continue; if(!g.ok) throw new Error(g.status);
+            const raw = atob(String((await g.json()).content || '').replace(/\s/g, '')); let text = raw; try{ text = decodeURIComponent(escape(raw)); }catch(e){}
+            const t = await tapRead(f.name, text);
+            if(!t) tapBlank++;
+            // The statement may have got here first.
+            else if(!txns.some(x=> x.id === t.id || (x.imported && !x.live && tapFits(t, x) >= 50 && !txns.some(y=> y.live && tapFits(y, x) >= 50)))){ txns.push(t); added++; }
+          }catch(e){ left++; continue; }
+          tapMark(f.name);
+        }
+        done.push(f);
+      }
+      if(added){ save(K.txns, txns); render(); buzz(); const t = txns[txns.length - 1]; showToast(added === 1 ? '<b>' + esc(t.desc) + '</b> ' + money(t.amount) + ', just now' : '<b>' + added + '</b> new payments from your phone'); }
+      // The file goes only once the payment is safely in the synced copy.
+      if(done.length){ const s = added ? await syncNow({auto: true, quiet: true}) : {ok: true}; if(s && s.ok) for(const f of done) try{ await fetch(TAP_DIR + '/' + f.name, {method: 'DELETE', headers: Object.assign({'Content-Type': 'application/json'}, h), body: JSON.stringify({message: 'Tap added', sha: f.sha})}); }catch(e){} }
+      tapEtag = left || done.length ? '' : r.headers.get('ETag') || ''; tapErr = '';
+    } else tapErr = r.status === 401 || r.status === 403 ? 'Your sync key can\'t open the repo' : '';
+  }catch(e){ tapErr = navigator.onLine === false ? '' : 'Couldn\'t check just now'; }
+  tapBusy = false; tapRow(); return added;
+}
+setInterval(()=> tapPull(), 15000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) tapPull(); });
+setTimeout(()=> tapPull(), 3500);
+// Taps the statement has gone past without showing: declined, refunded or cancelled.
+function tapLost(){
+  const last = {}; txns.forEach(t=>{ if(t.imported && !(last[t.acct] > t.date)) last[t.acct] = t.date; });
+  return txns.filter(t=> t.live && !t.splitOf && last[t.acct] && daysApart(t.date, last[t.acct]) > 6);
+}
+
+// ---------- setting it up ----------
+function tapRow(){ const s = l2$('tap-sub'); if(!s) return; const n = txns.filter(t=> t.live).length; s.textContent = !tapSet().on ? 'Tap your phone to pay and it appears here' : !linkReady() ? 'Switch Sync on first' : tapErr || (n ? plural(n, 'payment') + ' waiting for your statement' : 'On. Waiting for your next tap'); }
+const TAP_URL = TAP_DIR + '/';
+function openTaps(){
+  const on = !!tapSet().on, step = (n, h, p, x)=> '<div class="tp-s"><i>' + n + '</i><div><b>' + h + '</b><p>' + p + '</p>' + (x || '') + '</div></div>', v = s=> '<span class="tp-v">' + s + '</span>';
+  const cards = [...new Set(txns.map(t=> t.tapCard).filter(Boolean).concat(Object.keys(tapSet().cards || {})))];
+  l2$('taps-body').innerHTML = '<h2>Live payments</h2><p class="note" style="margin:0;">Pay with Apple Pay and it lands in Ledger within seconds. Your statement later confirms it, so nothing counts twice.</p>' +
+    '<button class="btn' + (on ? ' ghost' : '') + '" id="tp-on" style="margin:14px 0 4px;">' + (on ? 'Switch off' : 'Switch on') + '</button>' +
+    (!on ? '' : !linkReady() ? '<p class="note">Switch Sync on first, in Settings, Data.</p>' :
+      '<div class="tp-list">' + step(1, 'On your iPhone, open Shortcuts', 'Tap Automation, then +, then ' + v('Wallet') + ' (called Transaction on older iPhones). Tick your cards, choose ' + v('Run Immediately') + ', tap Next, then New Blank Automation.') +
+      step(2, 'Add the action "Text"', 'Fill it with these three, a | between each. For each one insert Shortcut Input, tap it, and pick the detail.<br>' + v('Amount') + ' | ' + v('Merchant') + ' | ' + v('Card or Pass')) +
+      step(3, 'Add "Base64 Encode"', 'Open its arrow and set Line Breaks to None.') +
+      step(4, 'Add "Get Contents of URL"', 'Paste this address. Straight after it insert ' + v('Current Date') + ', tap it, set Date Format to Custom and type ' + v('yyyyMMddHHmmss') + '. Then type ' + v('.json') + ' on the end.', '<button class="btn soft" id="tp-url">Copy the address</button>') +
+      step(5, 'Open that action\'s arrow', 'Method: ' + v('PUT') + '. Add a header called ' + v('Authorization') + ' and paste this as its text. It holds your key, so never share the shortcut.', '<button class="btn soft" id="tp-key">Copy the key line</button>') +
+      step(6, 'Request Body: JSON', 'Add two Text fields. ' + v('message') + ' is the word tap. ' + v('content') + ' is the ' + v('Base64 Encoded') + ' result. Tap Done.') + '</div>' +
+      '<p class="note">It only sees Apple Pay taps. Online card payments, transfers and pay still come from your statement. Apple sometimes misses a tap, and the statement fills those in too.</p>' +
+      '<button class="btn soft" id="tp-check">Check for payments now</button>' + (cards.length ? '<div class="rule">Your cards</div>' + cards.map(c=> '<div class="tp-c"><span>' + esc(c) + '</span><select data-tpc="' + esc(c) + '" aria-label="Account for ' + esc(c) + '">' + accts.map(a=> '<option value="' + esc(a.id) + '"' + (tapAccount(c) === a.id ? ' selected' : '') + '>' + esc(a.name) + '</option>').join('') + '</select></div>').join('') : '')) +
+    '<button class="btn ghost" id="tp-done" style="margin-top:12px;">Done</button>';
+  const copy = async (s, m)=>{ try{ await navigator.clipboard.writeText(s); showToast(m); }catch(e){ showToast('Couldn\'t copy it here'); } }, set = p=>{ settings.taps = Object.assign({}, tapSet(), p); save(K.settings, settings); };
+  l2$('tp-on').onclick = ()=>{ set({on: !on}); buzz(); openTaps(); tapRow(); if(!on) tapPull(true); };
+  l2$('tp-done').onclick = ()=> closeSheet('taps-backdrop');
+  const u = l2$('tp-url'); if(u){ u.onclick = ()=> copy(TAP_URL, 'Address copied'); l2$('tp-key').onclick = ()=> copy('Bearer ' + syncToken(), 'Copied. Paste it only into your own shortcut');
+    l2$('tp-check').onclick = async ()=>{ tapBlank = 0; const n = await tapPull(true); if(!n) showToast(tapErr || (tapBlank ? 'A tap arrived empty. Check step 2' : 'Nothing new yet')); }; }
+  l2$('taps-body').querySelectorAll('[data-tpc]').forEach(s=> s.onchange = ()=>{ const c = s.dataset.tpc; set({cards: Object.assign({}, tapSet().cards, {[c]: s.value})}); txns = txns.map(t=> t.live && t.tapCard === c ? {...t, acct: s.value} : t); save(K.txns, txns); render(); });
+  openSheet('taps-backdrop');
+}
+l2$('open-taps').onclick = ()=>{ buzz(); openTaps(); }; tapRow();
+
+// ============================================================
+// v88: trips. What each one really costs: flights, stays, visas, money sent to whoever
+// booked it, less what came back, plus everything spent while you are away.
+// Saved: settings.trips [{id, name, start, end}] and txn.trip (both synced). Dates are
+// optional. With them, spending on those days belongs to the trip by itself, and days away
+// never count towards a normal day.
+// ============================================================
+const tripsAll = ()=> Array.isArray(settings.trips) ? settings.trips : [];
+const tripBy = id => id && tripsAll().find(x=> x.id === id);
+const tripOn = d => tripsAll().find(x=> x.start && x.end && d >= x.start && d <= x.end);
+const tripFor = t => tripBy(t.trip) || (!t.trip && tripOn(t.date)) || null;
+const tripItems = tr => Object.values(senseKinds()).filter(x=> x.k === 'trip' && tripFor(x.t) === tr).sort((a,b)=> a.t.date < b.t.date ? -1 : 1);
+const tripLoose = ()=> Object.values(senseKinds()).filter(x=> x.k === 'trip' && !tripFor(x.t) && x.t.amount > .5).sort((a,b)=> a.t.date < b.t.date ? 1 : -1);
+function tripSum(tr){ const L = tripItems(tr), P = pairing(); return {L, cost: L.reduce((s,x)=> s + x.amt, 0), back: L.reduce((s,x)=> s + (P.off[x.t.id] || 0), 0)}; }
+const tripRef = t => ((String(t.note || '').match(/Payment Reference:\s*([^·]+)/i) || [])[1] || '').trim();   // as typed: capitals matter for "SA"
+const tripText = t => [t.memo, tripRef(t), String(t.desc || '').split(' · ')[0]].filter(Boolean).join(' ');
+// "South America" also means "SA flights".
+function tripMatch(name, t){
+  const n = String(name || '').trim().toLowerCase(); if(n.length < 3) return false;
+  const s = tripText(t), w = n.split(/\s+/); if(s.toLowerCase().includes(n)) return true;
+  return w.length > 1 && new RegExp('\\b' + w.map(x=> x[0]).join('').toUpperCase().replace(/[^A-Z]/g, '') + '\\b').test(s);
+}
+const TRIP_SKIP = /^(the|a|an|for|to|from|and|my|our|half|second|first|flight|flights|hotel|hostel|trip|holiday|payment|paid|booking|travel|accom\w*|train|bus|visa|insurance|home|alone|play)$/i;
+function tripNames(){
+  const n = {}; tripLoose().forEach(x=>{ (String(x.t.memo || '').match(/[A-Z][a-z]{2,}(?: [A-Z][a-z]{2,})*/g) || []).forEach(p=>{ const k = p.split(' ').filter(w=> !TRIP_SKIP.test(w)).join(' '); if(k.length > 3) n[k] = (n[k] || 0) + x.amt; }); });
+  return Object.keys(n).sort((a,b)=> n[b] - n[a]).slice(0, 3);
+}
+const tripDay = d => parseYMD(d).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
+function tripWhen(tr){
+  if(!tr.start || !tr.end) return 'No dates yet'; const today = todayYMD(), left = daysApart(today, tr.start);
+  return left > 0 ? (left === 1 ? 'Tomorrow' : 'In ' + left + ' days') + ' · ' + tripDay(tr.start) + ' to ' + tripDay(tr.end) : today <= tr.end ? 'Day ' + (1 - left) + ' of ' + (daysApart(tr.start, tr.end) + 1) : tripDay(tr.start) + ' to ' + tripDay(tr.end);
+}
+function renderTrips(){
+  const pots2 = l2$('pl-pots'); if(!pots2) return;
+  let el = l2$('pl-trips'); if(!el){ el = document.createElement('section'); el.id = 'pl-trips'; pots2.insertAdjacentElement('beforebegin', el); }
+  const loose = tripLoose(), sum = loose.reduce((s,x)=> s + x.amt, 0), names = tripNames().filter(n=> !tripsAll().some(t=> t.name.toLowerCase() === n.toLowerCase())), today = todayYMD();
+  const list = tripsAll().slice().sort((a,b)=> { const p = x=> x.end && x.end < today ? 1 : 0; return p(a) - p(b) || String(a.start || '9').localeCompare(String(b.start || '9')); });
+  el.innerHTML = '<div class="rule">Trips <button class="rule-link" id="tr-add">Add</button></div><div class="card pad">' + list.map(tr=>{ const S = tripSum(tr), away = S.L.filter(x=> tr.start && x.t.date >= tr.start && x.t.date <= tr.end), days = tr.start && today >= tr.start ? Math.max(1, daysApart(tr.start, today < tr.end ? today : tr.end) + 1) : 0;
+      return '<button class="tr-card" data-trip="' + esc(tr.id) + '"><span><b>' + esc(tr.name) + '</b><small>' + esc(tripWhen(tr)) + '</small><small>' + plural(S.L.length, 'payment') + (S.back > .5 ? ' · ' + money0(S.back) + ' came back' : '') + (days && away.length ? ' · ' + money0(away.reduce((s,x)=> s + x.amt, 0) / days) + ' a day while away' : '') + '</small></span><b class="fig">' + money0(S.cost) + '</b></button>'; }).join('') +
+    (sum > 1 ? '<div class="tr-loose"><p><b class="fig">' + money0(sum) + '</b> of trip payments ' + (list.length ? 'not in a trip yet.' : 'so far. Group them to see what each trip really costs.') + '</p><div>' + names.map(n=> '<button data-trn="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div></div>' : list.length ? '' : '<p class="note" style="margin:0;">Add a trip and Ledger totals everything it costs, before and while you\'re away.</p>') + '</div>';
+  l2$('tr-add').onclick = ()=>{ buzz(); openTrip(null); };
+  el.querySelectorAll('[data-trip]').forEach(b=> b.onclick = ()=>{ buzz(); openTrip(b.dataset.trip); });
+  el.querySelectorAll('[data-trn]').forEach(b=> b.onclick = ()=>{ buzz(); openTrip(null, b.dataset.trn); });
+}
+const tripsPlan = renderPlan;
+renderPlan = function(){ tripsPlan(); renderTrips(); };
+let trRows = [];
+function openTrip(id, name){
+  const tr = tripBy(id), mine = tr ? tripItems(tr) : [];
+  trRows = mine.map(x=> ({x, on: true, auto: !x.t.trip})).concat(tripLoose().map(x=> ({x, on: false})));
+  l2$('trip-body').innerHTML = '<h2>' + (tr ? 'Edit trip' : 'New trip') + '</h2><label class="tr-l" for="tr-name">Where</label><input class="field" id="tr-name" maxlength="40" placeholder="e.g. South America" autocomplete="off" value="' + esc(tr ? tr.name : name || '') + '">' +
+    '<div class="tr-dates"><div><label class="tr-l" for="tr-s">Leaving</label><input class="field" type="date" id="tr-s" value="' + esc((tr && tr.start) || '') + '"></div><div><label class="tr-l" for="tr-e">Back</label><input class="field" type="date" id="tr-e" value="' + esc((tr && tr.end) || '') + '"></div></div><p class="note" style="margin:8px 0 0;">With dates, everything you spend while away joins the trip and stays out of your normal day.</p>' +
+    '<div class="tv-sum" style="margin-top:16px;"><b class="fig" id="tr-amt"></b><span id="tr-n"></span></div><div id="tr-list"></div><p class="note" id="tr-err" role="alert" style="color:var(--out);" hidden></p><button class="btn" id="tr-save" style="margin-top:16px;">Save trip</button>' + (tr ? '<button class="btn ghost" id="tr-del">Remove trip</button>' : '');
+  const sum = ()=>{ const on = trRows.filter(r=> r.on); l2$('tr-amt').textContent = money0(on.reduce((s,r)=> s + r.x.amt, 0)); l2$('tr-n').textContent = 'from ' + plural(on.length, 'payment'); };
+  const paint = ()=>{ l2$('tr-list').innerHTML = trRows.map((r, i)=>{ const t = r.x.t, back = pairing().off[t.id] || 0; return '<label class="tv-row"><input type="checkbox" data-tr="' + i + '"' + (r.on ? ' checked' : '') + (r.auto ? ' disabled' : '') + '><span><b>' + esc(t.memo || [niceName(l2Short(t).replace(/\s*\d{6,}/g, '')), mbRef(t)].filter(Boolean).join(', ')) + '</b><small>' + esc(tripDay(t.date) + (r.auto ? ' · while away' : '') + (back > .5 ? ' · ' + money0(back) + ' came back' : '')) + '</small></span><em class="fig">' + money(r.x.amt) + '</em></label>'; }).join(''); sum(); };
+  const tick = ()=>{ if(tr) return; const n = l2$('tr-name').value; trRows.forEach(r=>{ if(!r.hand) r.on = tripMatch(n, r.x.t); }); paint(); };
+  l2$('tr-list').onchange = e=>{ const r = trRows[e.target.dataset.tr]; r.on = e.target.checked; r.hand = 1; sum(); };
+  l2$('tr-name').oninput = tick; l2$('tr-save').onclick = ()=> tripSave(tr);
+  if(tr) l2$('tr-del').onclick = ()=> tripWrite(tripsAll().filter(x=> x.id !== tr.id), t=> t.trip === tr.id ? null : t.trip, '<b>' + esc(tr.name) + '</b> removed. Its payments are still here');
+  if(tr) paint(); else tick(); openSheet('trip-backdrop');
+}
+function tripWrite(list, of, say){
+  const old = settings.trips, was = new Map(); 
+  txns = txns.map(t=>{ const v = of(t) || undefined; if((t.trip || undefined) === v) return t; was.set(t.id, t.trip); const n = {...t}; if(v) n.trip = v; else delete n.trip; return n; });
+  settings.trips = list; save(K.txns, txns); save(K.settings, settings); sfx('pencil'); buzz(); closeSheet('trip-backdrop'); render();
+  showToast(say, ()=>{ settings.trips = old || []; txns = txns.map(t=>{ if(!was.has(t.id)) return t; const n = {...t}, v = was.get(t.id); if(v) n.trip = v; else delete n.trip; return n; }); save(K.txns, txns); save(K.settings, settings); render(); });
+}
+function tripSave(tr){
+  const name = l2$('tr-name').value.trim(), s = l2$('tr-s').value, e = l2$('tr-e').value, err = l2$('tr-err');
+  const clash = s && e && tripsAll().find(x=> (!tr || x.id !== tr.id) && x.start && x.end && s <= x.end && e >= x.start);
+  const bad = !name ? 'Give it a name first.' : !!s !== !!e ? 'Add both dates, or neither.' : s && e < s ? 'You can\'t be back before you leave.' : clash ? 'Those dates overlap ' + clash.name + '.' : '';
+  err.hidden = !bad; err.textContent = bad; if(bad) return;
+  const id = tr ? tr.id : uid(), one = {id, name, start: s || undefined, end: e || undefined}, on = new Set(trRows.filter(r=> r.on && !r.auto).map(r=> r.x.t.id)), shown = new Set(trRows.filter(r=> !r.auto).map(r=> r.x.t.id));
+  tripWrite(tr ? tripsAll().map(x=> x.id === id ? one : x) : tripsAll().concat(one), t=> on.has(t.id) ? id : shown.has(t.id) && t.trip === id ? null : t.trip, '<b>' + esc(name) + '</b> saved');
+}
+AC_ASK.unshift(['tripcost', {test: s=> !/\d/.test(s) && tripsAll().some(t=> s.includes(t.name.toLowerCase()))}, (A, q)=>{ const tr = tripsAll().find(t=> q.includes(t.name.toLowerCase())), S = tripSum(tr); return {t: tr.name + ' has cost you ' + money0(S.cost), rows: S.L.slice().sort((a,b)=> b.amt - a.amt).slice(0, 5).map(x=> [x.t.memo || niceName(l2Short(x.t).replace(/\s*\d{6,}/g, '')), x.amt]), p: [S.back > .5 ? money0(S.back) + ' came back, already taken off.' : '', tripWhen(tr) + '.', A.kept + A.lumps > 0 ? 'That\'s ' + acMon(S.cost / (A.kept + A.lumps)) + ' months of what you\'d keep without trips.' : '']}; }]);
 
 // ============================================================
 // v82: the computer layout, and the frame both layouts share.
@@ -16156,7 +16398,7 @@ const PC_SIDE = {
   home: ['#l2-next-sec', '#ac-card', '#payday', '#freedom', '#pots-sec', '[data-foldh="accts"]', '[data-fold="accts"]', '[data-foldh="due"]', '[data-fold="due"]', '#pc-bud'],
   spend: ['#s-uncat', '#s-cmp', '#s-cal', '#spend-cats-rule', '#cat-breakdown'],
   assets: ['#l2-where-sec', '#hv-rule', '#hv-head', '#hv-split'],
-  plan: ['#pl-afford', '#pl-bud', '#pl-pots'],
+  plan: ['#pl-afford', '#pl-trips', '#pl-bud', '#pl-pots'],
   advisor: ['#ac-sense', '#ac-steps', '#ac-me']
 };
 const PC_MAIN = {   // what leads the wide column, in order; the rest follows as on the phone

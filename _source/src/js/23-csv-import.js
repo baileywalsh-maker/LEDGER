@@ -926,6 +926,8 @@ document.getElementById('imp-go').onclick = ()=>{
   if(!out.length) return;
   if(out.some(t=>!t.acct)){ alert('Choose which account these belong to first.'); return; }
   const acct = document.getElementById('imp-acct').value;
+  // v88: payments your phone already told Ledger about become these rows, keeping what you filed.
+  tapSettled = 0; out = tapSettle(out);
   // Anything already present is enriched rather than added a second time.
   const existing = findExisting(out, acct);
   alreadyN += existing.length;
@@ -976,6 +978,7 @@ document.getElementById('imp-go').onclick = ()=>{
       return;
     }
     render();
+    if(tapSettled){ showToast('<b>' + tapSettled + '</b> phone payment' + (tapSettled === 1 ? '' : 's') + ' confirmed by your statement'); return; }
     alert('Nothing new to import — everything in that file was already in Ledger.');
     return;
   }
@@ -1002,7 +1005,7 @@ document.getElementById('imp-go').onclick = ()=>{
   if(out.length) sfx('typewriter');
   const wasFlowing = weekFlow;
   closeSheet('import-backdrop');
-  if(ciOpen) ciMeta.import = {added: out.length, already: alreadyN, superseded};
+  if(ciOpen) ciMeta.import = {added: out.length, already: alreadyN + tapSettled, superseded};
   else switchView('spend');
   // v50: a results sheet instead of an alert, with the untagged merchants one
   // tap away. During the Sunday check-in the check-in sheet is the summary, so

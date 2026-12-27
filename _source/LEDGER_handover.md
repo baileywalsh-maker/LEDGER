@@ -3,7 +3,7 @@
 Current state and rules only. **Full version history (v55–now) is in `_source/HISTORY.md`.**
 Open it only when you need the detail of an old change (grep for the version, function or key).
 
-Current version: **v87**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
+Current version: **v88**. Setup, editing the source, tests and sync rules: see `CLAUDE.md`.
 
 ## What Ledger is
 My own money tracker. It mirrors where my money is and where it goes; it never holds money
@@ -32,6 +32,8 @@ I use it mostly on Sundays for the check-in.
   Never picks investments. Its UK figures need re-checking every April (`UK` in `37p-accountant.js`).
 - **What's normal (v87):** `37q-sense.js` is the only place that decides everyday / bill / trip / one-off / moved. Anything that says "normal", "a day" or
   "months of spending" must use `everyday()`. Totals count everything. He can overrule any payment on the Accountant page.
+- **Trips and live payments (v88):** trips on Plan total what each one costs and keep days away out of "normal". Apple Pay taps can arrive live through
+  `taps/` in the sync repo; the statement always wins and takes the tap's place.
 - **Look (Ledger 2, v76):** big title per tab, floating tab bar (Home, Spending, +, Plan,
   Assets; Import is under +), Up next card instead of pop-ups, press-and-hold quick categories. Gold accent,
   matches COACH's style. Hide-figures eye and $/£ converter in the top bar.

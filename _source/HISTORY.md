@@ -436,6 +436,18 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v88 (27 Dec 2026): trips and live payments
+
+- **Trips** (`js/37s-trips.js`, on Plan): name, optional dates, and the payments that belong to it. Cost is net of money that came back. With dates, spending on those
+  days joins the trip by itself and those days leave `everyday()` (both the money and the day count). `settings.trips` [{id, name, start, end}], `txn.trip`. "South America" also finds "SA".
+- **Live payments** (`js/37r-live.js`, Settings, Data; off until switched on): an Apple Shortcuts automation on Apple Pay taps writes `taps/<stamp>.json` to the
+  sync repo; an open device adds it (`txn.live`, id `tap-<stamp>`), syncs, then deletes the file. Foreign taps convert at Coinbase's public rate.
+  `tapSettle()` runs before an import's duplicate checks: the statement row takes over the tap, keeping id, category, note, split, trip and links.
+  Taps the statement passes by for more than 6 days show in "matches to check". `everyday()` ignores live rows when working out how far the data goes.
+- Fixed: every sheet could slide sideways on a phone (the drag handle's touch area was wider than the screen).
+- Checked, not built: Enable Banking has no UK banks (26 Dec 2026). Wise personal tokens can't read statements in the UK. Coinbase's signed API from a browser is unproven.
+- Tests: new `livetest.js`, `tripstest.js`.
+
 ## v87 (27 Dec 2026): Sense (what is normal, and matching)
 
 - New `js/37q-sense.js`: every payment out gets one kind: everyday, bill, trip, one-off or moved. One figure for "normal" now feeds the forecast,

@@ -44,16 +44,19 @@ function billMatch(r, t){
 
 // ---------- what kind of payment ----------
 function senseKinds(){
-  const P = pairing(); if(P.kinds && P.kindsRecur === recur) return P.kinds;
+  const P = pairing(); if(P.kinds && P.kindsRecur === recur && P.kindsTrips === settings.trips) return P.kinds;
   const K2 = Object.create(null), tv = travelCat(), net = t=> Math.max(0, t.amount - (P.off[t.id] || 0)), loose = [];
   txns.forEach(t=>{
     if(t.dir !== 'out') return;
     const amt = net(t), put = (k, why)=>{ K2[t.id] = {t, k, amt, why}; };
     if(isMoved(t.cat)) return put('moved', catById(t.cat).name);
     if(t.sense === 'day' || t.sense === 'once') return put(t.sense, 'You set this');
+    const tr = tripBy(t.trip), on = tripOn(t.date);
+    if(tr) return put('trip', tr.name);
     if(t.cat === tv) return put('trip', 'Travel');
     if(TRAVEL_NOTE.test(t.memo || '') || TRAVEL_SHOP.test(l2Short(t))) return put('trip', 'Looks like a trip');
     if(recur.some(r=> billMatch(r, t))) return put('bill', 'On your bills list');
+    if(on) return put('trip', 'During ' + on.name);
     put('day', ''); loose.push(K2[t.id]);
   });
   // Big for you, and not a habit. Big: well above what you normally pay in one go.
@@ -64,17 +67,18 @@ function senseKinds(){
     const days = new Set(by[shopKey(x.t)].filter(y=> y !== x && y.t.date !== x.t.date && y.amt > x.amt / 2 && y.amt < x.amt * 2 && Math.abs(daysApart(y.t.date, x.t.date)) <= 120).map(y=> y.t.date));
     if(days.size < 2){ x.k = 'once'; x.why = 'Big, and not a habit'; }
   });
-  P.kinds = K2; P.kindsRecur = recur; return K2;
+  P.kinds = K2; P.kindsRecur = recur; P.kindsTrips = settings.trips; P.every = null; return K2;
 }
 // The last 8 weeks you have payments for. It stops at your last import, so days Ledger
 // hasn't seen yet never make you look cheaper than you are.
 function everyday(){
-  const P = pairing(); if(P.every && P.everyDay === todayYMD() && P.kindsRecur === recur) return P.every;
-  const today = todayYMD(), seen = txns.filter(t=> t.date <= today && !t.auto).map(t=> t.date).sort(), kinds = senseKinds();
+  const P = pairing(); if(P.every && P.everyDay === todayYMD() && P.kindsRecur === recur && P.kindsTrips === settings.trips) return P.every;
+  const today = todayYMD(), seen = txns.filter(t=> t.date <= today && !t.auto && !t.live).map(t=> t.date).sort(), kinds = senseKinds();
   const E = {perDay: 0, days: 0, to: today, sum: {day: 0, bill: 0, trip: 0, once: 0}, list: {day: [], bill: [], trip: [], once: []}};
   if(seen.length){
     E.to = seen[seen.length - 1]; const e = parseYMD(E.to), s = ymd(new Date(e.getFullYear(), e.getMonth(), e.getDate() - 55)); E.from = seen[0] > s ? seen[0] : s;
-    E.days = Math.max(7, daysApart(E.from, E.to) + 1);
+    let away = 0; for(let d = parseYMD(E.from); ymd(d) <= E.to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) if(tripOn(ymd(d))) away++;
+    E.days = Math.max(7, daysApart(E.from, E.to) + 1 - away); E.away = away;
     Object.values(kinds).forEach(x=>{ if(x.k === 'moved' || x.amt < .005 || x.t.date < E.from || x.t.date > E.to) return; E.sum[x.k] += x.amt; E.list[x.k].push(x); });
     // Money a shop gave back that Ledger couldn't tie to one purchase still comes off.
     E.perDay = Math.max(0, E.sum.day - shopBack(txns.filter(t=> t.date >= E.from && t.date <= E.to))) / E.days;
@@ -117,12 +121,14 @@ function senseFind(){
     out.push({g: 'back', t, p: s[0].p, on: s[0].score >= 45 && (!s[1] || s[0].score - s[1].score >= 20), why: s[0].why.join(', ')});
   });
   if(settings.travelAsked) travelFind().forEach(r=>{ if(!skip[r.t.id] && !taken.has(r.t.id)) out.push({g: 'trip', t: r.t, on: r.on, why: 'In ' + catById(r.t.cat).name}); });
+  tapLost().forEach(t=>{ if(!skip[t.id]) out.push({g: 'tap', t, on: false, why: 'Tapped on your phone, not on your statement'}); });
   return out.sort((a,b)=> b.t.date < a.t.date ? -1 : 1);
 }
 const SENSE_G = {
   back: ['Money back', 'Comes off what you bought, so it isn\'t counted twice.'],
   own: ['Your own money', 'Moved between your accounts. Not income, not spending.'],
-  trip: ['Trips', 'Goes to Travel.']
+  trip: ['Trips', 'Goes to Travel.'],
+  tap: ['Never reached your bank', 'Declined or cancelled? Tick to remove it.']
 };
 let snRows = [];
 function openSense(){
@@ -139,10 +145,11 @@ function senseApply(){
   const old = txns, oldSkip = settings.senseSkip, did = snRows.filter(r=> r.on), act = new Map(did.map(r=> [r.t.id, r])), skip = Object.assign({}, oldSkip);
   snRows.filter(r=> !r.on).forEach(r=>{ skip[r.t.id] = 1; });
   if(did.length) snapshot('Match ' + plural(did.length, 'payment'));
+  const drop = new Set(did.filter(r=> r.g === 'tap').map(r=> r.t.id)); if(drop.size) txns = txns.filter(t=> !drop.has(t.id) && !drop.has(t.splitOf));
   txns = txns.map(t=>{ const r = act.get(t.id); return !r ? t : r.g === 'back' ? {...t, backFor: r.p.id} : {...t, cat: r.g === 'own' ? 'own' : travelCat()}; });
   settings.senseSkip = skip; save(K.txns, txns); save(K.settings, settings); sfx('pencil'); buzz(); closeSheet('sense-backdrop'); render();
   const prev = new Map(old.filter(t=> act.has(t.id)).map(t=> [t.id, t]));
-  showToast(did.length ? '<b>' + did.length + '</b> matched. Your figures are updated' : 'Left as they were', ()=>{ txns = txns.map(t=> prev.get(t.id) || t); settings.senseSkip = oldSkip || {}; save(K.txns, txns); save(K.settings, settings); render(); });
+  showToast(did.length ? '<b>' + did.length + '</b> matched. Your figures are updated' : 'Left as they were', ()=>{ const cut = old.filter(t=> (drop.has(t.id) || drop.has(t.splitOf)) && !txns.some(x=> x.id === t.id)); txns = txns.map(t=> prev.get(t.id) || t).concat(cut); settings.senseSkip = oldSkip || {}; save(K.txns, txns); save(K.settings, settings); render(); });
 }
 const senseUpNext = l2UpNext;
 l2UpNext = function(){

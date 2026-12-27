@@ -441,7 +441,7 @@
     margin:2px auto 14px; position:relative; flex:none; touch-action:none;
     transition:opacity .15s, transform .15s;}
   /* A 5px bar is not a target. The grab area spans the sheet and is 44px tall. */
-  .grab::after{content:''; position:absolute; left:-240px; right:-240px; top:-16px; bottom:-19px;}
+  .grab::after{content:''; position:absolute; left:max(-230px, calc(24px - 50vw)); right:max(-230px, calc(24px - 50vw)); top:-16px; bottom:-19px;}
   .sheet.dragging .grab{opacity:1; transform:scaleX(1.15);}
 
   .lab{display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text3); margin-bottom:5px;}

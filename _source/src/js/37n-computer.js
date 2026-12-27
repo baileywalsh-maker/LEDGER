@@ -55,7 +55,7 @@ const PC_SIDE = {
   home: ['#l2-next-sec', '#ac-card', '#payday', '#freedom', '#pots-sec', '[data-foldh="accts"]', '[data-fold="accts"]', '[data-foldh="due"]', '[data-fold="due"]', '#pc-bud'],
   spend: ['#s-uncat', '#s-cmp', '#s-cal', '#spend-cats-rule', '#cat-breakdown'],
   assets: ['#l2-where-sec', '#hv-rule', '#hv-head', '#hv-split'],
-  plan: ['#pl-afford', '#pl-bud', '#pl-pots'],
+  plan: ['#pl-afford', '#pl-trips', '#pl-bud', '#pl-pots'],
   advisor: ['#ac-sense', '#ac-steps', '#ac-me']
 };
 const PC_MAIN = {   // what leads the wide column, in order; the rest follows as on the phone

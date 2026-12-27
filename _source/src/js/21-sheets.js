@@ -598,7 +598,7 @@ function findNearDupes(incoming){
   // Auto-posted charges have their own, better-informed path in
   // findAutoMatches(). Leaving them here too would offer to resolve the same
   // row twice, with the second offer acting on something already removed.
-  const manual = txns.filter(t=>!t.imported && !t.auto && t.dir!=='transfer');
+  const manual = txns.filter(t=>!t.imported && !t.live && !t.auto && t.dir!=='transfer');
   const hits = [];
   for(const inc of incoming){
     for(const m of manual){
