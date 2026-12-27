@@ -7,10 +7,9 @@
 // seen charges are excluded - they are forecasts, and measuring the interval
 // from your own forecast would only ever confirm what is already configured.
 function realChargesFor(r){
-  const key = merchantKey(r.match || r.name);
   return txns
     .filter(t => t.dir === 'out' && !t.auto)
-    .filter(t => (t.recurId && t.recurId === r.id) || merchantAgrees(key, t))
+    .filter(t => (t.recurId && t.recurId === r.id) || billMatch(r, t))
     .slice()
     .sort((a,b) => a.date < b.date ? -1 : 1);
 }

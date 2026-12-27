@@ -45,7 +45,10 @@ function paydayPayers(){
     const span = cad.monthly ? 31 : cad.days;
     if((today - parseYMD(lastDay))/86400000 > span * 2 + 3) continue;
     const amts = list.map(t=>t.amount).sort((a,b)=>a-b);
-    out.push({name:by[k].name, next, cad, typical:amts[Math.floor(amts.length/2)]});
+    // v87: hours change. The forecast leans on your last six pays, not your best months.
+    const l6 = days.slice(-6).map(d=> list.filter(t=> t.date === d).reduce((s,t)=> s + t.amount, 0));
+    const recent = l6.length >= 6 ? l6.reduce((s,v)=> s + v, 0) / 6 : amts[Math.floor(amts.length/2)];
+    out.push({name:by[k].name, next, cad, typical:amts[Math.floor(amts.length/2)], recent});
   }
   return out.sort((a,b)=> a.next - b.next);
 }

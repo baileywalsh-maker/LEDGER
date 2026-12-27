@@ -734,7 +734,9 @@ const DEFAULT_CATS = [
   // v64: money moved into (or back out of) your investments - Coinbase,
   // Pearler and the like. It is still yours, just somewhere else, so it is
   // never spending and never earnings. Added to existing phones by the merge below.
-  {id:'invested',  name:'Investing', kind:'transfer', colour:'#d9b44a'}
+  {id:'invested',  name:'Investing', kind:'transfer', colour:'#d9b44a'},
+  // v87: your own money arriving from, or going to, another account of yours.
+  {id:'own', name:'My own accounts', kind:'transfer', colour:'#7f8fa6'}
 ];
 
 let accts   = load(K.accts, []);

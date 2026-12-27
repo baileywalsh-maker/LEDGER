@@ -124,9 +124,9 @@ function spentStats(){
     known++;
     if(periodTotals(dt, dt).out <= 0.5) free++;
   }
-  const out = monthTotals(spendMonth).out;
+  const mt = monthTotals(spendMonth), out = mt.out, lump = lumpsIn(mt.txns);
   box.innerHTML = out > 0.5
-    ? '<span><b class="fig">' + money0(out / Math.max(1, known)) + '</b> a day</span><span><b class="fig">' + free + '</b> no-spend day' + (free === 1 ? '' : 's') + '</span>'
+    ? '<span><b class="fig">' + money0(normalIn(mt.txns) / Math.max(1, known)) + '</b> ' + (lump > .5 ? 'on a normal day</span><span><b class="fig">' + money0(lump) + '</b> trips and one-offs' : 'a day') + '</span><span><b class="fig">' + free + '</b> no-spend day' + (free === 1 ? '' : 's') + '</span>'
     : '';
 }
 

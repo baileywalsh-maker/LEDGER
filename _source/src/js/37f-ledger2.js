@@ -126,7 +126,7 @@ function l2Home(){
   const ws = sunday ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6) : weekStart(today);
   l2$('l2-week-h').textContent = sunday ? 'Last 7 days' : 'This week';
   l2$('l2-week-r').textContent = sunday ? 'Mon → today' : 'Sun → Sat';
-  const typical = Math.max(1, mt.out / Math.max(1, today.getDate()));
+  const typical = Math.max(1, usualDay());
   const cells = [];
   for(let i = 0; i < 7; i++){
     const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
@@ -325,7 +325,7 @@ CI_VIEWS.done.html = function(){
     const W = ciMeta.win;
     if(!W) return html;
     const byDay = {};
-    W.list.forEach(t=>{ if(t.dir === 'out' && t.cat !== 'invested') byDay[t.date] = (byDay[t.date]||0) + t.amount; });
+    W.list.forEach(t=>{ if(t.dir === 'out' && !isMoved(t.cat)) byDay[t.date] = (byDay[t.date]||0) + t.amount; });
     let bigD = null, bigV = 0;
     Object.entries(byDay).forEach(([d,v])=>{ if(v > bigV){ bigV = v; bigD = d; } });
     let days = 0, zero = 0;

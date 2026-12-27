@@ -2100,6 +2100,14 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
   .ac-steps > div{display:flex; gap:13px; padding:10px 0; opacity:.55;} .ac-steps > .now, .ac-steps > .ok{opacity:1;} .ac-steps i{flex:none; width:22px; height:22px; border-radius:50%; box-sizing:border-box; border:2px solid rgba(255,255,255,.18); display:grid; place-items:center; font:800 11px var(--ui); font-style:normal;} .ac-steps .ok i{border:0; background:rgba(127,224,176,.16); color:var(--in);} .ac-steps .now i{border:6px solid var(--brass);} .ac-steps span{flex:1; min-width:0;} .ac-steps b{display:block; font-size:14.5px;} .ac-steps small{display:block; font-size:12.5px; color:var(--text2); margin-top:1px;} .ac-steps em{font-style:normal; font-size:13px; font-weight:700; color:var(--brass); white-space:nowrap;}
   .ac-q{padding:9px 0;} .ac-q > span{display:block; font-size:14px; font-weight:600; margin-bottom:8px;} .ac-q div{display:flex; gap:7px;} .ac-q button{height:36px; padding:0 15px; border:0; border-radius:999px; background:rgba(255,255,255,.06); color:var(--text); font:700 13px var(--ui);} .ac-q button.on{background:rgba(217,180,74,.18); color:#f3d77e;}
   #ac-foot .note{margin:12px 4px 0;} body.pc .ac-figs{grid-template-columns:repeat(4,1fr);} body.pc #ac-top{padding:0;} body.pc #ac-top h2{font-size:34px;} body.pc #ac-top .l2-btn{width:auto;}
+/* v87: what's normal */
+  .sn-top{display:flex; align-items:center; gap:14px;} .sn-top > b{font-size:40px; line-height:1; letter-spacing:-.02em;} .sn-top span{font-size:14.5px; line-height:1.4;} .sn-top small{color:var(--text2); font-size:13px;}
+  .sn-bar{display:flex; gap:2px; height:12px; margin:18px 0 8px;} .sn-bar i{min-width:4px; border-radius:3px;}
+  .sn-k{display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:0; background:none; border:0; border-bottom:.5px solid rgba(255,255,255,.07); color:inherit; font:inherit; font-size:14.5px; text-align:left; cursor:pointer;} .sn-k:disabled{cursor:default; opacity:.5;}
+  .sn-k > i{flex:none; width:10px; height:10px; border-radius:3px;} .sn-k small{flex:1; color:var(--text2); font-size:12.5px;} .sn-k b{font-size:15px;}
+  .sn-l{padding:2px 0 8px 20px;} .sn-l > div{display:flex; align-items:center; gap:10px; padding:8px 0;} .sn-l span{flex:1; min-width:0;} .sn-l span b{display:block; font-size:13.5px; font-weight:600; overflow-wrap:anywhere;} .sn-l small{color:var(--text2); font-size:12px;} .sn-l em{font-style:normal; font-size:13.5px;}
+  .sn-l button{flex:none; min-height:32px; padding:0 11px; border-radius:16px; border:.5px solid rgba(255,255,255,.16); background:none; color:var(--text2); font:inherit; font-size:12.5px; cursor:pointer;}
+  .sn-g{margin:18px 0 2px;} .sn-g b{display:block; font-size:15px;} .sn-g small{color:var(--text2); font-size:12.5px;}
   .ac-steps .ask{opacity:.85;} .ac-steps .ask i{border-style:dashed; color:var(--text2);}
 
 </style>
@@ -2307,6 +2315,7 @@ body:not(.x-calshut) .cal-head .xt::after{transform:rotate(-135deg); margin-bott
 </div></div>
 
 <!-- ============ v83: gather your travel ============ -->
+<div class="backdrop" id="sense-backdrop"><div class="sheet"><div class="grab"></div><div id="sense-body"></div></div></div>
 <div class="backdrop" id="travel-backdrop"><div class="sheet"><div class="grab"></div><div id="travel-body"></div></div></div>
 
 <!-- ============ v82: one shop ============ -->
@@ -3395,7 +3404,9 @@ const DEFAULT_CATS = [
   // v64: money moved into (or back out of) your investments - Coinbase,
   // Pearler and the like. It is still yours, just somewhere else, so it is
   // never spending and never earnings. Added to existing phones by the merge below.
-  {id:'invested',  name:'Investing', kind:'transfer', colour:'#d9b44a'}
+  {id:'invested',  name:'Investing', kind:'transfer', colour:'#d9b44a'},
+  // v87: your own money arriving from, or going to, another account of yours.
+  {id:'own', name:'My own accounts', kind:'transfer', colour:'#7f8fa6'}
 ];
 
 let accts   = load(K.accts, []);
@@ -4012,9 +4023,7 @@ function dueWithin(days){
 }
 // Compare what you recorded against what actually left the account.
 function recurActual(r){
-  const key = String(r.match || r.name).toLowerCase();
-  if(!key) return null;
-  const hits = txns.filter(t=> t.dir==='out' && String(t.desc||'').toLowerCase().includes(key))
+  const hits = txns.filter(t=> !t.auto && billMatch(r, t))
                    .sort((a,b)=>b.date.localeCompare(a.date));
   return hits.length ? hits[0] : null;
 }
@@ -4288,7 +4297,9 @@ const REFUND_WINDOW_DAYS = 21;
 
 // Money in that you have filed as real earnings is never a refund, whatever the
 // description says. Your own filing beats any guess this could make.
-const NOT_A_REFUND = {income:1, gift:1, trading:1, transfers:1};
+const NOT_A_REFUND = {income:1, gift:1, trading:1, transfers:1, own:1};
+// Money that only changed place: investments, and between your own accounts.
+function isMoved(cat){ return cat === 'invested' || cat === 'own'; }
 
 const daysApart = (a, b) => Math.round((parseYMD(b) - parseYMD(a)) / 86400000);
 
@@ -4335,10 +4346,21 @@ function pairing(){
     off[p.id] = (off[p.id] || 0) + amt; used[r.id] = amt; note(p.id, r.id, amt, true);
   }
 
+  // v87: the bank gives a charge and what it hands back on that same charge one
+  // reference (a fuel pump holds 99, then returns the rest). That is certain, so it goes first.
+  const byBank = Object.create(null);
+  if(typeof bankId === 'function') txns.forEach(t=>{ if(t.dir !== 'out' || t.auto) return; const id = bankId(t); if(id) (byBank[id] || (byBank[id] = [])).push(t); });
+  for(const r of txns){
+    if(r.dir !== 'in' || r.backFor || r.backNo || isMoved(r.cat)) continue;
+    const id = typeof bankId === 'function' ? bankId(r) : '', same = id && byBank[id]; if(!same) continue;
+    let left = r.amount;
+    for(const p of same){ const amt = Math.min(left, p.amount - (off[p.id] || 0)); if(amt <= 0.005) continue; off[p.id] = (off[p.id] || 0) + amt; used[r.id] = (used[r.id] || 0) + amt; note(p.id, r.id, amt, false); left -= amt; }
+  }
+
   // 2. Then the automatic match, for refunds from the same shop.
   const outs = txns.filter(t=> t.dir === 'out' && !t.auto)
                    .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  const ins = txns.filter(t=> t.dir === 'in' && !t.backFor && !t.backNo && !NOT_A_REFUND[t.cat || ''] && !fromAPerson(t))
+  const ins = txns.filter(t=> t.dir === 'in' && !used[t.id] && !t.backFor && !t.backNo && !NOT_A_REFUND[t.cat || ''] && !fromAPerson(t))
                   .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   const outDates = outs.map(t=>t.date);
   const lowerBound = d => { let lo = 0, hi = outDates.length; while(lo < hi){ const m = (lo+hi)>>1; if(outDates[m] < d) lo = m+1; else hi = m; } return lo; };
@@ -4379,6 +4401,7 @@ function totalsOf(inRange, s, e){
   let inn = 0, out = 0, refundsBack = 0, movedOut = 0, movedIn = 0, backLinked = 0;
   const byCat = {};
   for(const t of inRange){
+    if(t.cat === 'own') continue;   // v87: your own money, only somewhere else
     // v64: moved to or from your investments - not spending, not earnings
     if(t.cat === 'invested' && t.dir !== 'transfer'){
       if(t.dir === 'out') movedOut += t.amount; else if(t.dir === 'in') movedIn += t.amount;
@@ -5453,6 +5476,8 @@ function freedomStats(){
     // early in a month the figure is mostly payday and means little, so it waits until the 20th
     rateNow: cur.inn > 0 && new Date().getDate() >= 20 ? (cur.inn - cur.out) / cur.inn : null,
     avgOut: n ? out / n : 0,
+    // v87: how long money lasts is measured against a normal month, not one with flights in it.
+    living: everyday().month || (n ? out / n : 0),
     avgKept: n ? (inn - out) / n : 0,
     liquid: liquidTotal()
   };
@@ -5468,7 +5493,7 @@ function renderFreedom(){
   }
   const T = freedomTargets();
   const pctTxt = r => r === null ? '–' : (r < 0 ? '−' : '') + Math.abs(Math.round(r*100)) + '%';
-  const runway = Math.max(0, f.liquid / f.avgOut);
+  const runway = Math.max(0, f.liquid / f.living);
   const runTxt = runway < 10 ? runway.toFixed(1) : String(Math.round(runway));
   const kTone = keepTone(f.rate), rTone = runTone(runway);
   const col = {good:'var(--in)', mid:'#e0b95f', bad:'var(--out)', '':'var(--text2)'};
@@ -5484,7 +5509,7 @@ function renderFreedom(){
   let gap;
   if(f.rate !== null && f.rate < T.keep) gap = 'Keep <b>'+money0(Math.max(1, needMore))+' more a month</b> to hit '+Math.round(T.keep*100)+'%.';
   else if(runway < T.runway){
-    const mths = f.avgKept > 0 ? Math.ceil((T.runway * f.avgOut - f.liquid) / f.avgKept) : null;
+    const mths = f.avgKept > 0 ? Math.ceil((T.runway * f.living - f.liquid) / f.avgKept) : null;
     gap = 'On target for keeping.'+(mths ? ' Runway reaches '+T.runway+' months in about <b>'+mths+' month'+(mths===1?'':'s')+'</b>.' : '');
   } else gap = '<b>Both on target.</b> That is freedom being built.';
   const viewA =
@@ -5514,7 +5539,7 @@ function renderFreedom(){
     '</div>'+
     '<div class="fr-key"><span><i style="background:#f0897c"></i>Behind</span><span><i style="background:#e0b95f"></i>Getting there</span><span><i style="background:#7fe0b0"></i>On target</span></div>';
 
-  const bought = f.avgKept / f.avgOut;
+  const bought = f.avgKept / f.living;
   const line = bought > 0
     ? 'Each month you work buys you about <b>'+(bought < 1 ? (d=> d+(d===1?' day':' days'))(Math.max(1, Math.round(bought*30))) : bought.toFixed(1)+' months')+'</b> of freedom.'
     : 'Right now more goes out than comes in, so no freedom is being bought.';
@@ -5639,7 +5664,7 @@ function openPeriod(startD, endD, label){
   });
 
   // the handful that actually moved the needle
-  const big = p.txns.filter(t=>t.dir==='out' && t.cat!=='invested').sort((a,b)=>b.amount-a.amount).slice(0,6);
+  const big = p.txns.filter(t=>t.dir==='out' && !isMoved(t.cat)).sort((a,b)=>b.amount-a.amount).slice(0,6);
   document.getElementById('per-big').innerHTML = big.length === 0 ? '<div class="note">Nothing spent.</div>'
     : '<div class="card">' + big.map(t=>
         '<div class="lrow"><div><div class="d1">'+esc(t.desc||'Untitled')+'</div>'+
@@ -5944,10 +5969,9 @@ function renderCategory(){
 // seen charges are excluded - they are forecasts, and measuring the interval
 // from your own forecast would only ever confirm what is already configured.
 function realChargesFor(r){
-  const key = merchantKey(r.match || r.name);
   return txns
     .filter(t => t.dir === 'out' && !t.auto)
-    .filter(t => (t.recurId && t.recurId === r.id) || merchantAgrees(key, t))
+    .filter(t => (t.recurId && t.recurId === r.id) || billMatch(r, t))
     .slice()
     .sort((a,b) => a.date < b.date ? -1 : 1);
 }
@@ -13015,7 +13039,10 @@ function paydayPayers(){
     const span = cad.monthly ? 31 : cad.days;
     if((today - parseYMD(lastDay))/86400000 > span * 2 + 3) continue;
     const amts = list.map(t=>t.amount).sort((a,b)=>a-b);
-    out.push({name:by[k].name, next, cad, typical:amts[Math.floor(amts.length/2)]});
+    // v87: hours change. The forecast leans on your last six pays, not your best months.
+    const l6 = days.slice(-6).map(d=> list.filter(t=> t.date === d).reduce((s,t)=> s + t.amount, 0));
+    const recent = l6.length >= 6 ? l6.reduce((s,v)=> s + v, 0) / 6 : amts[Math.floor(amts.length/2)];
+    out.push({name:by[k].name, next, cad, typical:amts[Math.floor(amts.length/2)], recent});
   }
   return out.sort((a,b)=> a.next - b.next);
 }
@@ -13221,7 +13248,7 @@ document.getElementById('s-cal').addEventListener('click', e=>{ if(e.target.clos
 // one, it reloads (loading screen shows, data stays on the phone). Otherwise it
 // syncs with Muse, refreshes prices and the currency rate, and redraws.
 // APP_VERSION must match sw.js (build.js refuses to build if it doesn't).
-const APP_VERSION = 86;
+const APP_VERSION = 87;
 const PTR_GO = 70;              // px of (damped) pull needed to refresh
 let ptrBusy = false;
 
@@ -13373,7 +13400,7 @@ function ciRangeLabel(a, b){
 }
 
 // ---------- money back: who, what, suggestions ----------
-const MB_SKIP_CATS = {income:1, gift:1, trading:1, invested:1, taxrebate:1};
+const MB_SKIP_CATS = {income:1, gift:1, trading:1, invested:1, own:1, taxrebate:1};
 // "TEST PERSON · DEPOSIT" -> "Test Person"
 function mbWho(t){
   let s = String(t.desc||'').split(' · ')[0].trim() || 'Money in';
@@ -13414,7 +13441,7 @@ function mbSuggestions(inT, query){
   const out = [];
   for(const p of txns){
     if(p.dir !== 'out' || p.auto) continue;
-    if(p.cat === 'invested' || p.cat === 'trading') continue;
+    if(isMoved(p.cat) || p.cat === 'trading') continue;
     if(!q && (p.date < from || p.date > to)) continue;
     const hay = (String(p.desc||'') + ' ' + String(p.memo||'') + ' ' + (p.cat ? catById(p.cat).name : '')).toLowerCase();
     if(q && hay.indexOf(q) < 0) continue;
@@ -13427,6 +13454,8 @@ function mbSuggestions(inT, query){
     else if(near(0.5)){ score += 55; why.push('Exactly half'); }
     else if(near(1/3)){ score += 40; why.push('A third'); }
     else if(near(0.25)){ score += 35; why.push('A quarter'); }
+    // v87: people round. 285 back on a 563.89 booking is still their half.
+    else if(p.amount >= 20 && Math.abs(inT.amount - p.amount / 2) <= p.amount * .02){ score += 42; why.push('About half'); }
     else if(inT.amount <= room + 0.005){ score += 10; }
     if(shop && shop.length >= 3 && merchantAgrees(shop, p)){ score += 45; why.unshift('Same shop'); }
     const hit = words.find(w=> hay.indexOf(w) >= 0);
@@ -14037,7 +14066,7 @@ function l2Home(){
   const ws = sunday ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6) : weekStart(today);
   l2$('l2-week-h').textContent = sunday ? 'Last 7 days' : 'This week';
   l2$('l2-week-r').textContent = sunday ? 'Mon → today' : 'Sun → Sat';
-  const typical = Math.max(1, mt.out / Math.max(1, today.getDate()));
+  const typical = Math.max(1, usualDay());
   const cells = [];
   for(let i = 0; i < 7; i++){
     const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
@@ -14236,7 +14265,7 @@ CI_VIEWS.done.html = function(){
     const W = ciMeta.win;
     if(!W) return html;
     const byDay = {};
-    W.list.forEach(t=>{ if(t.dir === 'out' && t.cat !== 'invested') byDay[t.date] = (byDay[t.date]||0) + t.amount; });
+    W.list.forEach(t=>{ if(t.dir === 'out' && !isMoved(t.cat)) byDay[t.date] = (byDay[t.date]||0) + t.amount; });
     let bigD = null, bigV = 0;
     Object.entries(byDay).forEach(([d,v])=>{ if(v > bigV){ bigV = v; bigD = d; } });
     let days = 0, zero = 0;
@@ -14507,7 +14536,7 @@ async function paintHealth(){
 // switch, alerts, sounds, haptics, hidden figures and which sections are folded.
 const PREF_KEYS = ['freedom', 'freedomTargets', 'currency', 'secondary', 'secPrev', 'goals', 'nwMilestone', 'autoPost',
   'ciLast', 'ciSkip', 'ciAcct', 'weekStreak', 'weekStreakWeek', 'weekDismissed', 'weekSnooze', 'monthsComplete', 'monthDismissed', 'monthSnooze',
-  'lastCheck', 'lastImport', 'lastInvImport', 'lastAssetVal', 'lastBackup', 'closeBal', 'importSigs', 'invCur', 'subDeclined', 'rateBoard', 'fxLog', 'fxFixes', 'plan', 'travelAsked', 'advisor'];
+  'lastCheck', 'lastImport', 'lastInvImport', 'lastAssetVal', 'lastBackup', 'closeBal', 'importSigs', 'invCur', 'subDeclined', 'rateBoard', 'fxLog', 'fxFixes', 'plan', 'travelAsked', 'advisor', 'senseSkip'];
 const PREF_BASE = 'ledger:prefs-base';
 function prefsOf(s){ const p = {}; PREF_KEYS.forEach(k=>{ if(s[k] !== undefined && s[k] !== null) p[k] = s[k]; }); return p; }
 function prefHashes(p){ const h = {}; PREF_KEYS.forEach(k=>{ h[k] = p[k] === undefined ? '' : syncHash(JSON.stringify(p[k])); }); return h; }
@@ -14799,9 +14828,9 @@ function spentStats(){
     known++;
     if(periodTotals(dt, dt).out <= 0.5) free++;
   }
-  const out = monthTotals(spendMonth).out;
+  const mt = monthTotals(spendMonth), out = mt.out, lump = lumpsIn(mt.txns);
   box.innerHTML = out > 0.5
-    ? '<span><b class="fig">' + money0(out / Math.max(1, known)) + '</b> a day</span><span><b class="fig">' + free + '</b> no-spend day' + (free === 1 ? '' : 's') + '</span>'
+    ? '<span><b class="fig">' + money0(normalIn(mt.txns) / Math.max(1, known)) + '</b> ' + (lump > .5 ? 'on a normal day</span><span><b class="fig">' + money0(lump) + '</b> trips and one-offs' : 'a day') + '</span><span><b class="fig">' + free + '</b> no-spend day' + (free === 1 ? '' : 's') + '</span>'
     : '';
 }
 
@@ -15228,7 +15257,7 @@ let spId = null, spRows = [];
 function renderSplitLine(id){
   const box = l2$('t-split'), t = id && txns.find(x=> x.id === id);
   const root = splitRoot(t);
-  const can = t && t.dir === 'out' && t.cat !== 'invested' && !t.auto && !(pairing().off[t.id] > 0);
+  const can = t && t.dir === 'out' && !isMoved(t.cat) && !t.auto && !(pairing().off[t.id] > 0);
   box.hidden = !(root || can);
   if(box.hidden){ box.innerHTML = ''; return; }
   if(root){
@@ -15337,18 +15366,8 @@ function lineChart(el, o){
 
 // ---------- the forecast ----------
 const FORE_DAYS = 60;
-// What an ordinary day costs, bills aside: the last 8 weeks (or what there is).
-function usualDay(){
-  const today = parseYMD(todayYMD()), from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 56);
-  const first = txns.reduce((a,t)=> !a || t.date < a ? t.date : a, '');
-  if(!first) return 0;
-  const start = parseYMD(first) > from ? parseYMD(first) : from;
-  const days = Math.max(7, Math.round((today - start) / 864e5));
-  const names = recur.map(r=> merchantKey(r.match || r.name)).filter(k=> k && k.length > 2);
-  const a = ymd(start), b = ymd(today);
-  const rows = txns.filter(t=> t.dir === 'out' && t.date > a && t.date <= b && !t.recurId && !names.some(k=> merchantAgrees(k, t)));
-  return Math.max(0, totalsOf(rows, a, b).out / days);
-}
+// What an ordinary day costs, bills, trips and one-offs aside. Worked out in 37q-sense.js.
+let usualDay = ()=> 0;
 function forecast(){
   const on = accts.filter(a=> a.type === 'current' || a.type === 'cash');
   if(!on.length || !txns.length) return null;
@@ -15362,7 +15381,7 @@ function forecast(){
   });
   paydayPayers().forEach(p=>{
     let d = p.next, g = 0;
-    while(d <= end && g++ < 20){ put(d, l2Short({desc: p.name}), p.typical); d = p.cad.monthly ? new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + p.cad.days); }
+    while(d <= end && g++ < 20){ put(d, l2Short({desc: p.name}), p.recent); d = p.cad.monthly ? new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + p.cad.days); }
   });
   const daily = usualDay();
   let bal = on.reduce((s,a)=> s + acctBalance(a.id), 0);
@@ -15380,7 +15399,7 @@ const foreDay = d => d.toLocaleDateString('en-GB', {weekday:'short', day:'numeri
 function foreSay(f){
   if(f.low.v < 0){ const i = f.pts.findIndex(p=> p.v < 0); return {tone: 'bad', t: 'Runs out around ' + foreDay(parseYMD(f.pts[i].d)), s: 'At your usual spending, before the next money lands.'}; }
   if(f.low.i === 0) return {tone: 'ok', t: 'Only grows from here', s: 'Pay covers your bills and usual spending.'};
-  return {tone: 'ok', t: 'Lowest: ' + money0(f.low.v) + ' on ' + foreDay(f.low.d), s: 'After bills, pay and about ' + money0(f.daily) + ' a day.'};
+  return {tone: 'ok', t: 'Lowest: ' + money0(f.low.v) + ' on ' + foreDay(f.low.d), s: 'After bills, pay and about ' + money0(f.daily) + ' on a normal day.'};
 }
 function foreChart(el, h){
   const f = forecast(); if(!f || !el) return f;
@@ -15528,12 +15547,12 @@ function yearData(y){
   const dayOut = {}; Object.keys(days).forEach(d=>{ dayOut[d] = totalsOf(days[d], d, d).out; });
   for(let m = 0; m < 12; m++){ const mk = y + '-' + String(m + 1).padStart(2, '0'); months.push(Object.assign({mk, m}, totalsOf(rows.filter(t=> t.date.slice(0,7) === mk), mk, mk))); }
   const tot = totalsOf(rows, y + '-01-01', y + '-12-31'), off = pairing().off, shops = {};
-  rows.forEach(t=>{ if(t.dir !== 'out' || t.cat === 'invested') return; const amt = t.amount - (off[t.id] || 0); if(amt <= .005) return;
+  rows.forEach(t=>{ if(t.dir !== 'out' || isMoved(t.cat)) return; const amt = t.amount - (off[t.id] || 0); if(amt <= .005) return;
     const k = shopKey(t); if(!k) return; const s = shops[k] = shops[k] || {k, name: niceName(l2Short(t)), n: 0, sum: 0, colour: l2TxnColour(t)}; s.n++; s.sum += amt; });
   const income = {}, used = pairing().used;
-  rows.forEach(t=>{ if(t.dir !== 'in' || t.cat === 'invested' || t.cat === 'refunds' || isSpendCat(t.cat)) return; const a = t.amount - (used[t.id] || 0); if(a <= .005) return; const n = t.cat === 'income' ? niceName(l2Short(t)) : catById(t.cat).name; income[n] = (income[n] || 0) + a; });
+  rows.forEach(t=>{ if(t.dir !== 'in' || isMoved(t.cat) || t.cat === 'refunds' || isSpendCat(t.cat)) return; const a = t.amount - (used[t.id] || 0); if(a <= .005) return; const n = t.cat === 'income' ? niceName(l2Short(t)) : catById(t.cat).name; income[n] = (income[n] || 0) + a; });
   return {y, rows, dayOut, months, tot, shops: Object.values(shops).sort((a,b)=> b.sum - a.sum), income,
-    big: rows.filter(t=> t.dir === 'out' && t.cat !== 'invested').map(t=>({t, a: t.amount - (off[t.id] || 0)})).sort((a,b)=> b.a - a.a).slice(0, 6)};
+    big: rows.filter(t=> t.dir === 'out' && !isMoved(t.cat)).map(t=>({t, a: t.amount - (off[t.id] || 0)})).sort((a,b)=> b.a - a.a).slice(0, 6)};
 }
 function renderYear(){
   const box = l2$('view-year'), pc = document.body.classList.contains('pc');
@@ -15550,7 +15569,7 @@ function renderYear(){
   const free = Math.max(0, daysSoFar - Object.values(D.dayOut).filter(v=> v > .5).length);
   box.innerHTML = '<div class="yr-nav"' + (pc && ys.length < 2 ? ' hidden' : ys.length < 2 ? ' data-one' : '') + '>' + ys.map(y=> '<button class="' + (y === yearShown ? 'on' : '') + '" data-yr="' + y + '">' + y + '</button>').join('') + (pc ? '' : '<button class="yr-back" id="yr-back">Back to months</button>') + '</div>' +
     (D.rows.length ?
-    '<section class="yr-stats">' + stat('Came in', money0(T.inn), live.length + ' month' + (live.length === 1 ? '' : 's')) + stat('Spent', money0(T.out), money0(T.out / Math.max(1, daysSoFar)) + ' a day') +
+    '<section class="yr-stats">' + stat('Came in', money0(T.inn), live.length + ' month' + (live.length === 1 ? '' : 's')) + stat('Spent', money0(T.out), money0(normalIn(D.rows) / Math.max(1, daysSoFar)) + ' on a normal day') +
       stat('Kept', money0(kept), T.inn <= 0 ? '' : kept < 0 ? 'more went out than came in' : Math.round(rate * 100) + '% of what came in', kept < 0 ? 'out' : 'in') + stat('No-spend days', free, 'of ' + daysSoFar) + '</section>' +
     '<section class="card pad yr-bars"><div class="yr-h"><b>In and out</b><span><i class="i"></i>In <i class="o"></i>Out</span></div><div class="yr-b">' +
       D.months.map(m=> '<button data-yrm="' + m.mk + '"' + (m.count ? '' : ' disabled') + ' aria-label="' + MON[m.m] + ': in ' + money0(m.inn) + ', out ' + money0(m.out) + '"><span class="yr-tip"><small>' + MON[m.m] + '</small>In ' + money0(m.inn) + '<br>Out ' + money0(m.out) + '<br><b>Kept ' + money0(m.net) + '</b></span><span class="yr-p"><i class="i" style="height:' + (m.inn / hi * 100).toFixed(1) + '%"></i><i class="o" style="height:' + (Math.max(0, m.out) / hi * 100).toFixed(1) + '%"></i></span><small>' + (pc ? MON[m.m] : MON[m.m][0]) + '</small></button>').join('') + '</div></section>' +
@@ -15639,7 +15658,7 @@ const TRAVEL_SHOP = /\b(hotel|hostel|airbnb|booking\.com|airlines?|airways|ryana
 const travelCat = ()=> (cats.find(c=> c.id === 'travel') || cats.find(c=> c.kind === 'spend' && /^travel/i.test(String(c.name || '').trim())) || {}).id;
 function travelFind(){
   const to = travelCat(); if(!to) return [];
-  const pool = txns.filter(t=> t.dir === 'out' && t.cat && t.cat !== to && t.cat !== 'invested');
+  const pool = txns.filter(t=> t.dir === 'out' && t.cat && t.cat !== to && !isMoved(t.cat));
   const sure = pool.filter(t=> TRAVEL_NOTE.test(t.memo || '') || TRAVEL_SHOP.test(l2Short(t))), ids = new Set(sure.map(t=> t.id));
   // "South America trip" also means the payment noted "second half of South America"
   const places = sure.map(t=> (String(t.memo || '').match(/([a-z]{4,} [a-z]{4,}) (?:trip|holiday)\b/i) || [])[1]).filter(Boolean).map(s=> s.toLowerCase());
@@ -15714,12 +15733,12 @@ function acFacts(){
   // The same finished months as the Freedom card, newest first, so the two always agree.
   const ms = freedomStats().months.slice().reverse().map(k=> Object.assign({mk: k}, monthTotals(k)));
   const n = ms.length, avg = f => n ? ms.reduce((s,m)=> s + f(m), 0) / n : 0;
-  const inn = avg(m=> m.inn), out = avg(m=> m.out), tv = travelCat(), off = pairing().off;
-  // Trips and single big payments are real, but they are not what a normal month costs.
-  const big = Math.max(200, out * .2);
-  const lump = m => m.txns.reduce((s,t)=> t.dir === 'out' && t.cat !== 'invested' && !AC_NEED[t.cat] && (t.cat === tv || t.amount - (off[t.id]||0) >= big) ? s + Math.max(0, t.amount - (off[t.id]||0)) : s, 0);
-  const lumps = avg(lump), usual = Math.max(0, out - lumps);
-  const cat = {}; ms.forEach(m=> Object.entries(m.byCat).forEach(([c, v])=>{ cat[c] = (cat[c]||0) + v / n; }));
+  const inn = avg(m=> m.inn), out = avg(m=> m.out), tv = travelCat();
+  // v87: what is normal comes from Sense, the same figure the forecast and Freedom use.
+  const kinds = senseKinds(), lumps = avg(m=> lumpsIn(m.txns)), usual = everyday().month;
+  const cat = {}; ms.forEach(m=>{ Object.entries(m.byCat).forEach(([c, v])=>{ cat[c] = (cat[c]||0) + v / n; });
+    // a hotel or a one-off desk isn't what that category usually costs you
+    m.txns.forEach(t=>{ const x = kinds[t.id], c = t.cat || '__none'; if(x && t.cat !== tv && (x.k === 'trip' || x.k === 'once') && cat[c]) cat[c] = Math.max(0, cat[c] - x.amt / n); }); });
   const need = Object.keys(cat).reduce((s,c)=> s + (AC_NEED[c] ? cat[c] : 0), 0);
   const liquid = accts.filter(a=> a.type !== 'trading').reduce((s,a)=> s + acctBalance(a.id), 0);
   const bills = committedMonthly(), f = forecast();
@@ -15783,7 +15802,7 @@ function acMoves(A){
   if(soft && !(Number(budgets[soft[0]]) > 0)){ const cap = Math.max(10, Math.floor(soft[1] * .9 / 10) * 10); add('cap-' + soft[0], (soft[1] - cap) * 12, 'Cap ' + nm(soft[0]) + ' at ' + money0(cap), 'You average ' + money0(soft[1]) + ' a month there with no limit. Ledger will show what\'s left per day and warn you at 80%.', ['Set it', ()=>{ snapshot('Cap ' + nm(soft[0])); budgets[soft[0]] = cap; save(K.budgets, budgets); render(); showToast('<b>' + esc(nm(soft[0])) + '</b> capped at <b>' + money0(cap) + '</b> a month', ()=>{ delete budgets[soft[0]]; save(K.budgets, budgets); render(); }); }]); }
   // small and often
   const since = ymd(new Date(Date.now() - 90 * 864e5)), sh = {};
-  txns.forEach(t=>{ if(t.dir === 'out' && t.date >= since && t.amount < 15 && t.cat !== 'invested' && !AC_NEED[t.cat]){ const k = shopKey(t); if(k){ const s = sh[k] = sh[k] || {k, n: 0, v: 0, t}; s.n++; s.v += t.amount; } } });
+  txns.forEach(t=>{ if(t.dir === 'out' && t.date >= since && t.amount < 15 && !isMoved(t.cat) && !AC_NEED[t.cat]){ const k = shopKey(t); if(k){ const s = sh[k] = sh[k] || {k, n: 0, v: 0, t}; s.n++; s.v += t.amount; } } });
   const sm = Object.values(sh).filter(s=> s.n >= 6).sort((a,b)=> b.v - a.v)[0];
   if(sm) add('small-' + sm.k, sm.v * 365 / 90 / 2, 'The small stuff at ' + niceName(l2Short(sm.t)), sm.n + ' payments in 90 days, ' + money0(sm.v) + ' in all. Going half as often saves half.', ['Show me', ()=> openShop(sm.k)]);
   // trips paid from the current account
@@ -15904,6 +15923,183 @@ l2Home = function(){
 };
 
 // ============================================================
+// v87: Sense. One answer to "what kind of payment is this?", used everywhere
+// Ledger says what is normal: the forecast, the Accountant, the safety net,
+// Freedom's runway, and every "a day" figure.
+//   day    everyday spending
+//   bill   something on your bills list
+//   trip   Travel, or a note or shop that is clearly a trip
+//   once   a big payment that isn't a habit
+//   moved  investments and your own accounts (never spending)
+// Totals still count every pound you spent. Only "normal" leaves trips and one-offs out.
+// Saved: txn.sense 'day' | 'once' when you overrule it; settings.senseSkip {id: 1} for
+// matches you said no to. Both sync.
+// ============================================================
+const AVG_M = 30.4375;
+
+// ---------- does this payment belong to this bill? ----------
+// "TRW Trading" is charged as "Unitrw.co", "Trading view" as "TradingView": compare names
+// with the spaces out, skip words that say nothing, and make sure the amount is in range.
+const BILL_VAGUE = /^(gym|phone|mobile|data|trading|charting|software|membership|subscription|view|plan|monthly|yearly|annual|app|the|and|pro|plus|premium|account|bill|payment|service|online|internet|music|cloud|storage|insurance|car|house|home|rent)$/;
+const squash = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function billWords(r){
+  const src = [r.name, r.match].filter(Boolean), out = new Set();
+  src.forEach(s=>{
+    String(s).toLowerCase().split(/[^a-z0-9]+/).forEach(w=>{ if(w.length >= 3 && !BILL_VAGUE.test(w)) out.add(w); });
+    const j = squash(s); if(j.length >= 5 && !BILL_VAGUE.test(j)) out.add(j);
+  });
+  return [...out];
+}
+function billMatch(r, t){
+  if(t.dir !== 'out') return false;
+  if(t.recurId) return t.recurId === r.id;
+  const amt = Number(r.amount) || 0, gap = amt > 0 ? t.amount / amt : 1, hay = squash(String(t.desc || '').split(' · ')[0]);
+  if(!(gap > .5 && gap < 2)) return false;
+  if(billWords(r).some(w=> hay.includes(w) && (w.length > 3 || (gap > .65 && gap < 1.35)))) return true;
+  // A bill named only by what it is ("Gym"): same category, same money, right day.
+  // Named like that and charged to the penny is enough, whoever takes the payment.
+  const vague = !String(r.name + ' ' + (r.match || '')).toLowerCase().split(/[^a-z0-9]+/).some(w=> w.length >= 3 && !BILL_VAGUE.test(w));
+  const exact = vague && Math.abs(t.amount - amt) < .005;
+  if((exact || (r.cat && t.cat === r.cat && Math.abs(gap - 1) < .02)) && r.nextDue && r.cadence === 'monthly'){
+    const a = parseYMD(r.nextDue).getDate(), b = parseYMD(t.date).getDate(), d = Math.abs(a - b); return Math.min(d, 30 - d) <= 3;
+  }
+  return false;
+}
+
+// ---------- what kind of payment ----------
+function senseKinds(){
+  const P = pairing(); if(P.kinds && P.kindsRecur === recur) return P.kinds;
+  const K2 = Object.create(null), tv = travelCat(), net = t=> Math.max(0, t.amount - (P.off[t.id] || 0)), loose = [];
+  txns.forEach(t=>{
+    if(t.dir !== 'out') return;
+    const amt = net(t), put = (k, why)=>{ K2[t.id] = {t, k, amt, why}; };
+    if(isMoved(t.cat)) return put('moved', catById(t.cat).name);
+    if(t.sense === 'day' || t.sense === 'once') return put(t.sense, 'You set this');
+    if(t.cat === tv) return put('trip', 'Travel');
+    if(TRAVEL_NOTE.test(t.memo || '') || TRAVEL_SHOP.test(l2Short(t))) return put('trip', 'Looks like a trip');
+    if(recur.some(r=> billMatch(r, t))) return put('bill', 'On your bills list');
+    put('day', ''); loose.push(K2[t.id]);
+  });
+  // Big for you, and not a habit. Big: well above what you normally pay in one go.
+  const s = loose.map(x=> x.amt).filter(v=> v > .5).sort((a,b)=> a - b), med = s.length ? s[s.length >> 1] : 0, big = Math.max(75, Math.min(200, med * 6)), by = {};
+  loose.forEach(x=>{ const k = shopKey(x.t); (by[k] = by[k] || []).push(x); });
+  loose.forEach(x=>{
+    if(x.amt < big) return;
+    const days = new Set(by[shopKey(x.t)].filter(y=> y !== x && y.t.date !== x.t.date && y.amt > x.amt / 2 && y.amt < x.amt * 2 && Math.abs(daysApart(y.t.date, x.t.date)) <= 120).map(y=> y.t.date));
+    if(days.size < 2){ x.k = 'once'; x.why = 'Big, and not a habit'; }
+  });
+  P.kinds = K2; P.kindsRecur = recur; return K2;
+}
+// The last 8 weeks you have payments for. It stops at your last import, so days Ledger
+// hasn't seen yet never make you look cheaper than you are.
+function everyday(){
+  const P = pairing(); if(P.every && P.everyDay === todayYMD() && P.kindsRecur === recur) return P.every;
+  const today = todayYMD(), seen = txns.filter(t=> t.date <= today && !t.auto).map(t=> t.date).sort(), kinds = senseKinds();
+  const E = {perDay: 0, days: 0, to: today, sum: {day: 0, bill: 0, trip: 0, once: 0}, list: {day: [], bill: [], trip: [], once: []}};
+  if(seen.length){
+    E.to = seen[seen.length - 1]; const e = parseYMD(E.to), s = ymd(new Date(e.getFullYear(), e.getMonth(), e.getDate() - 55)); E.from = seen[0] > s ? seen[0] : s;
+    E.days = Math.max(7, daysApart(E.from, E.to) + 1);
+    Object.values(kinds).forEach(x=>{ if(x.k === 'moved' || x.amt < .005 || x.t.date < E.from || x.t.date > E.to) return; E.sum[x.k] += x.amt; E.list[x.k].push(x); });
+    // Money a shop gave back that Ledger couldn't tie to one purchase still comes off.
+    E.perDay = Math.max(0, E.sum.day - shopBack(txns.filter(t=> t.date >= E.from && t.date <= E.to))) / E.days;
+  }
+  E.month = E.perDay * AVG_M + committedMonthly();
+  Object.values(E.list).forEach(l=> l.sort((a,b)=> b.amt - a.amt));
+  P.every = E; P.everyDay = today; return E;
+}
+const shopBack = list => totalsOf(list.filter(t=> t.dir === 'in' && !fromAPerson(t)), '', '').refundsBack || 0;
+// Everyday spending and bills inside a set of payments.
+function normalIn(list){ const k = senseKinds(); return Math.max(0, list.reduce((s,t)=> s + (k[t.id] && (k[t.id].k === 'day' || k[t.id].k === 'bill') ? k[t.id].amt : 0), 0) - shopBack(list)); }
+// Trips and one-offs inside a set of payments.
+function lumpsIn(list){ const k = senseKinds(); return list.reduce((s,t)=> s + (k[t.id] && (k[t.id].k === 'trip' || k[t.id].k === 'once') ? k[t.id].amt : 0), 0); }
+usualDay = ()=> everyday().perDay;
+function senseSet(id, v){
+  const was = (txns.find(t=> t.id === id) || {}).sense, put = x=>{ txns = txns.map(t=>{ if(t.id !== id) return t; const n = {...t}; if(x) n.sense = x; else delete n.sense; return n; }); save(K.txns, txns); render(); };
+  put(v); buzz(); sfx('pencil'); showToast(v === 'day' ? 'Counts as normal spending now' : v === 'once' ? 'Counts as a one-off now' : 'Back to Ledger\'s own reading', ()=> put(was));
+}
+
+// ---------- matches worth checking ----------
+// Your own name, as your bank writes it on a card payment.
+function ownerNames(){
+  const n = {}; txns.forEach(t=>{ const m = String(t.note || '').match(/Card Holder Full Name:\s*([^·]+)/i); if(m) n[squash(m[1])] = 1; });
+  return Object.keys(n).filter(x=> x.length > 5);
+}
+function senseFind(){
+  const skip = settings.senseSkip || {}, out = [], me = ownerNames(), name = t=> squash(String(t.desc || '').split(' · ')[0]);
+  const open = {transfers: 1, otherin: 1, '': 1};
+  if(cats.some(c=> c.id === 'own')) txns.forEach(t=>{
+    if(skip[t.id] || t.backFor || isMoved(t.cat) || t.dir === 'transfer') return;
+    const swap = /^conversion$/.test(name(t));
+    if(!swap && !me.includes(name(t))) return;
+    if(t.dir === 'out' && t.cat && t.cat !== 'transfers') return;   // you said what it paid for
+    out.push({g: 'own', t, on: t.dir === 'in' && !!open[t.cat || ''], why: swap ? 'Changed from another currency' : t.dir === 'in' ? 'From you, to you' : 'Sent to yourself. Leave it if you then spent it'});
+  });
+  const taken = new Set(out.map(x=> x.t.id)), used = pairing().used;
+  txns.forEach(t=>{
+    if(t.dir !== 'in' || taken.has(t.id) || skip[t.id] || t.backFor || t.backNo || used[t.id] || isMoved(t.cat) || ['income','gift','trading','taxrebate'].includes(t.cat) || /^balance ?(adjustment|correction)/i.test(t.desc || '')) return;
+    const s = mbSuggestions(t); if(!s.length || s[0].score < 40) return;
+    out.push({g: 'back', t, p: s[0].p, on: s[0].score >= 45 && (!s[1] || s[0].score - s[1].score >= 20), why: s[0].why.join(', ')});
+  });
+  if(settings.travelAsked) travelFind().forEach(r=>{ if(!skip[r.t.id] && !taken.has(r.t.id)) out.push({g: 'trip', t: r.t, on: r.on, why: 'In ' + catById(r.t.cat).name}); });
+  return out.sort((a,b)=> b.t.date < a.t.date ? -1 : 1);
+}
+const SENSE_G = {
+  back: ['Money back', 'Comes off what you bought, so it isn\'t counted twice.'],
+  own: ['Your own money', 'Moved between your accounts. Not income, not spending.'],
+  trip: ['Trips', 'Goes to Travel.']
+};
+let snRows = [];
+function openSense(){
+  snRows = senseFind(); if(!snRows.length){ showToast('Everything is matched'); return; }
+  const day = t=> parseYMD(t.date).toLocaleDateString('en-GB', {day:'numeric', month:'short'}), nm = t=> niceName(String(t.desc || 'Payment').split(' · ')[0].replace(/\s*\d{6,}/g, ''));
+  l2$('sense-body').innerHTML = '<h2>Check these matches</h2><p class="note" style="margin:0 0 4px;">Tick what\'s right. Anything left unticked stays as it is and isn\'t asked again.</p>' +
+    Object.keys(SENSE_G).map(g=>{ const L = snRows.map((r, i)=> [r, i]).filter(([r])=> r.g === g); return !L.length ? '' : '<div class="sn-g"><b>' + SENSE_G[g][0] + '</b><small>' + SENSE_G[g][1] + '</small></div>' +
+      L.map(([r, i])=> '<label class="tv-row"><input type="checkbox" data-sn="' + i + '"' + (r.on ? ' checked' : '') + '><span><b>' + esc(nm(r.t) + (mbRef(r.t) && squash(mbRef(r.t)) !== squash(nm(r.t)) ? ', ' + mbRef(r.t) : '')) + '</b><small>' + (r.p ? 'For ' + esc(nm(r.p)) + ', ' + money(r.p.amount) + '<br>' : '') + esc(day(r.t) + ' · ' + r.why) + '</small></span><em class="fig">' + (r.t.dir === 'in' ? '+' : '') + money(r.t.amount) + '</em></label>').join(''); }).join('') +
+    '<button class="btn" id="sn-go" style="margin-top:16px;">Save</button>';
+  l2$('sense-body').onchange = e=>{ const i = e.target.dataset.sn; if(i !== undefined) snRows[i].on = e.target.checked; };
+  l2$('sn-go').onclick = senseApply; openSheet('sense-backdrop');
+}
+function senseApply(){
+  const old = txns, oldSkip = settings.senseSkip, did = snRows.filter(r=> r.on), act = new Map(did.map(r=> [r.t.id, r])), skip = Object.assign({}, oldSkip);
+  snRows.filter(r=> !r.on).forEach(r=>{ skip[r.t.id] = 1; });
+  if(did.length) snapshot('Match ' + plural(did.length, 'payment'));
+  txns = txns.map(t=>{ const r = act.get(t.id); return !r ? t : r.g === 'back' ? {...t, backFor: r.p.id} : {...t, cat: r.g === 'own' ? 'own' : travelCat()}; });
+  settings.senseSkip = skip; save(K.txns, txns); save(K.settings, settings); sfx('pencil'); buzz(); closeSheet('sense-backdrop'); render();
+  const prev = new Map(old.filter(t=> act.has(t.id)).map(t=> [t.id, t]));
+  showToast(did.length ? '<b>' + did.length + '</b> matched. Your figures are updated' : 'Left as they were', ()=>{ txns = txns.map(t=> prev.get(t.id) || t); settings.senseSkip = oldSkip || {}; save(K.txns, txns); save(K.settings, settings); render(); });
+}
+const senseUpNext = l2UpNext;
+l2UpNext = function(){
+  senseUpNext();
+  const box = l2$('l2-next'); if(!box) return; const n = senseFind().length; if(!n) return;
+  let m = box.querySelector('.l2-minis');
+  if(!m){ const c = box.querySelector('.l2-next'), p = c.querySelector('p'), k = c.querySelector('.l2-k'); if(p) p.remove(); if(k) k.textContent = 'Waiting for you'; m = document.createElement('div'); m.className = 'l2-minis'; c.appendChild(m); }
+  const b = document.createElement('button'); b.className = 'l2-mini-chip near'; b.id = 'l2-next-sense'; b.textContent = n + (n === 1 ? ' match' : ' matches') + ' to check';
+  b.onclick = ()=>{ buzz(); openSense(); }; m.insertBefore(b, m.firstChild);
+};
+
+// ---------- "What's normal", on the Accountant ----------
+const SENSE_K = [['day', 'Everyday', '#b8911f'], ['bill', 'Bills', '#5b8dd6'], ['trip', 'Trips', '#2fa38a'], ['once', 'One-offs', '#b86fd0']];
+let snOpen = '';
+function senseCard(){
+  const box = l2$('view-advisor'); let el = l2$('ac-sense');
+  if(!el){ el = document.createElement('section'); el.id = 'ac-sense'; l2$('ac-moves').insertAdjacentElement('afterend', el); }
+  const E = everyday(), tot = SENSE_K.reduce((s,[k])=> s + E.sum[k], 0); if(!E.days || tot < 1){ el.innerHTML = ''; return; }
+  const n = senseFind().length, day = d=> parseYMD(d).toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+  el.innerHTML = '<div class="rule">What\'s normal for you</div><div class="card pad sn-card"><div class="sn-top"><b class="fig">' + money0(E.perDay) + '</b><span>on a normal day<br><small>' + money0(E.month) + ' a month with your bills</small></span></div>' +
+    '<div class="sn-bar" role="img" aria-label="' + SENSE_K.map(([k, l])=> l + ' ' + money0(E.sum[k])).join(', ') + '">' + SENSE_K.filter(([k])=> E.sum[k] > .5).map(([k,, c])=> '<i style="flex:' + E.sum[k].toFixed(0) + ';background:' + c + '"></i>').join('') + '</div>' +
+    SENSE_K.map(([k, l, c])=> '<button class="sn-k" data-snk="' + k + '" aria-expanded="' + (snOpen === k) + '"' + (E.list[k].length ? '' : ' disabled') + '><i style="background:' + c + '"></i><span>' + l + '</span><small>' + (k === 'trip' || k === 'once' ? 'left out' : 'counted') + '</small><b class="fig">' + money0(E.sum[k]) + '</b></button>' +
+      (snOpen !== k ? '' : '<div class="sn-l">' + E.list[k].slice(0, 12).map(x=> '<div><span><b>' + esc(x.t.memo || niceName(l2Short(x.t).replace(/\s*\d{6,}/g, ''))) + '</b><small>' + esc(day(x.t.date) + (x.why ? ' · ' + x.why : '')) + '</small></span><em class="fig">' + money(x.amt) + '</em>' + (k === 'bill' ? '' : '<button data-sns="' + esc(x.t.id) + '|' + (k === 'day' ? 'once' : 'day') + '">' + (k === 'day' ? 'One-off' : 'Normal') + '</button>') + '</div>').join('') + (E.list[k].length > 12 ? '<p class="note">and ' + (E.list[k].length - 12) + ' smaller ones</p>' : '') + '</div>')).join('') +
+    '<p class="note" style="margin:12px 0 0;">' + day(E.from) + ' to ' + day(E.to) + '. Trips and one-offs still count in your totals. They\'re only left out of what\'s normal.</p>' + (n ? '<button class="btn ghost" id="sn-open" style="margin-top:14px;">' + n + (n === 1 ? ' match' : ' matches') + ' to check</button>' : '') + '</div>';
+  el.querySelectorAll('[data-snk]').forEach(b=> b.onclick = ()=>{ buzz(); snOpen = snOpen === b.dataset.snk ? '' : b.dataset.snk; senseCard(); });
+  el.querySelectorAll('[data-sns]').forEach(b=> b.onclick = ()=>{ const [id, v] = b.dataset.sns.split('|'); senseSet(id, v); });
+  const o = l2$('sn-open'); if(o) o.onclick = ()=>{ buzz(); openSense(); };
+}
+const senseAdvisor = renderAccountant;
+renderAccountant = function(){ senseAdvisor(); senseCard(); };
+AC_ASK.unshift(['normal', /\b(normal|usual|typical|average)\b.*\b(day|week|month|spend\w*)\b|\bspend\w* (a|per|each|every) (day|week)\b/, ()=>{ const E = everyday(); return {t: money0(E.perDay) + ' on a normal day', rows: [['A week', E.perDay * 7], ['A month, with bills', E.month]], p: ['From ' + E.days + ' days of payments. Left out: ' + money0(E.sum.trip) + ' of trips and ' + money0(E.sum.once) + ' of one-offs.', 'If something is on the wrong side, change it under "What\'s normal for you" below.']}; }]);
+
+// ============================================================
 // v82: the computer layout, and the frame both layouts share.
 // 1000px and wider gets a sidebar, two-column pages, a full transactions table,
 // Ctrl+K, keyboard shortcuts, and drop-a-file import. Nothing is built twice:
@@ -15961,7 +16157,7 @@ const PC_SIDE = {
   spend: ['#s-uncat', '#s-cmp', '#s-cal', '#spend-cats-rule', '#cat-breakdown'],
   assets: ['#l2-where-sec', '#hv-rule', '#hv-head', '#hv-split'],
   plan: ['#pl-afford', '#pl-bud', '#pl-pots'],
-  advisor: ['#ac-steps', '#ac-me']
+  advisor: ['#ac-sense', '#ac-steps', '#ac-me']
 };
 const PC_MAIN = {   // what leads the wide column, in order; the rest follows as on the phone
   home: ['.hero', '#l2-week-sec', '#hm-fore'], spend: ['#month-seg', '.l2-spendcard', '#l2-pace-sec']
@@ -16093,7 +16289,7 @@ function paintBulk(){
   const back = before => ()=>{ const m = new Map(before.map(t=> [t.id, t])); txns = txns.map(t=> m.has(t.id) ? m.get(t.id) : t); before.forEach(t=>{ if(!txns.some(x=> x.id === t.id)) txns.push(t); }); save(K.txns, txns); render(); };
   l2$('tb-cat').onchange = e=>{
     const c = e.target.value; if(!c) return; const inc = catKind(c) === 'income';
-    const ok = L.filter(t=> t.dir !== 'transfer' && t.cat !== 'invested' && (catKind(c) === 'transfer' || (t.dir === 'in') === inc)), ids = new Set(ok.map(t=> t.id)), before = ok.map(t=> ({...t}));
+    const ok = L.filter(t=> t.dir !== 'transfer' && !isMoved(t.cat) && (catKind(c) === 'transfer' || (t.dir === 'in') === inc)), ids = new Set(ok.map(t=> t.id)), before = ok.map(t=> ({...t}));
     if(!ok.length){ showToast('Those are the other way round: pick a category for ' + (inc ? 'money out' : 'money in')); e.target.value = ''; return; }
     snapshot('File ' + ok.length + ' under ' + catById(c).name); txns = txns.map(t=> ids.has(t.id) ? {...t, cat: c} : t); save(K.txns, txns); sfx('pencil'); TX.sel.clear(); render();
     showToast('<b>' + ok.length + '</b> filed under <b>' + esc(catById(c).name) + '</b>' + (ok.length < L.length ? ', ' + (L.length - ok.length) + ' left as they were' : ''), back(before));

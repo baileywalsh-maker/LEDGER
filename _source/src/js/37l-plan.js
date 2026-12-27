@@ -46,18 +46,8 @@ function lineChart(el, o){
 
 // ---------- the forecast ----------
 const FORE_DAYS = 60;
-// What an ordinary day costs, bills aside: the last 8 weeks (or what there is).
-function usualDay(){
-  const today = parseYMD(todayYMD()), from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 56);
-  const first = txns.reduce((a,t)=> !a || t.date < a ? t.date : a, '');
-  if(!first) return 0;
-  const start = parseYMD(first) > from ? parseYMD(first) : from;
-  const days = Math.max(7, Math.round((today - start) / 864e5));
-  const names = recur.map(r=> merchantKey(r.match || r.name)).filter(k=> k && k.length > 2);
-  const a = ymd(start), b = ymd(today);
-  const rows = txns.filter(t=> t.dir === 'out' && t.date > a && t.date <= b && !t.recurId && !names.some(k=> merchantAgrees(k, t)));
-  return Math.max(0, totalsOf(rows, a, b).out / days);
-}
+// What an ordinary day costs, bills, trips and one-offs aside. Worked out in 37q-sense.js.
+let usualDay = ()=> 0;
 function forecast(){
   const on = accts.filter(a=> a.type === 'current' || a.type === 'cash');
   if(!on.length || !txns.length) return null;
@@ -71,7 +61,7 @@ function forecast(){
   });
   paydayPayers().forEach(p=>{
     let d = p.next, g = 0;
-    while(d <= end && g++ < 20){ put(d, l2Short({desc: p.name}), p.typical); d = p.cad.monthly ? new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + p.cad.days); }
+    while(d <= end && g++ < 20){ put(d, l2Short({desc: p.name}), p.recent); d = p.cad.monthly ? new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + p.cad.days); }
   });
   const daily = usualDay();
   let bal = on.reduce((s,a)=> s + acctBalance(a.id), 0);
@@ -89,7 +79,7 @@ const foreDay = d => d.toLocaleDateString('en-GB', {weekday:'short', day:'numeri
 function foreSay(f){
   if(f.low.v < 0){ const i = f.pts.findIndex(p=> p.v < 0); return {tone: 'bad', t: 'Runs out around ' + foreDay(parseYMD(f.pts[i].d)), s: 'At your usual spending, before the next money lands.'}; }
   if(f.low.i === 0) return {tone: 'ok', t: 'Only grows from here', s: 'Pay covers your bills and usual spending.'};
-  return {tone: 'ok', t: 'Lowest: ' + money0(f.low.v) + ' on ' + foreDay(f.low.d), s: 'After bills, pay and about ' + money0(f.daily) + ' a day.'};
+  return {tone: 'ok', t: 'Lowest: ' + money0(f.low.v) + ' on ' + foreDay(f.low.d), s: 'After bills, pay and about ' + money0(f.daily) + ' on a normal day.'};
 }
 function foreChart(el, h){
   const f = forecast(); if(!f || !el) return f;

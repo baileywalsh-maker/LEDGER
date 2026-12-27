@@ -83,7 +83,7 @@ let spId = null, spRows = [];
 function renderSplitLine(id){
   const box = l2$('t-split'), t = id && txns.find(x=> x.id === id);
   const root = splitRoot(t);
-  const can = t && t.dir === 'out' && t.cat !== 'invested' && !t.auto && !(pairing().off[t.id] > 0);
+  const can = t && t.dir === 'out' && !isMoved(t.cat) && !t.auto && !(pairing().off[t.id] > 0);
   box.hidden = !(root || can);
   if(box.hidden){ box.innerHTML = ''; return; }
   if(root){

@@ -12,12 +12,12 @@ function yearData(y){
   const dayOut = {}; Object.keys(days).forEach(d=>{ dayOut[d] = totalsOf(days[d], d, d).out; });
   for(let m = 0; m < 12; m++){ const mk = y + '-' + String(m + 1).padStart(2, '0'); months.push(Object.assign({mk, m}, totalsOf(rows.filter(t=> t.date.slice(0,7) === mk), mk, mk))); }
   const tot = totalsOf(rows, y + '-01-01', y + '-12-31'), off = pairing().off, shops = {};
-  rows.forEach(t=>{ if(t.dir !== 'out' || t.cat === 'invested') return; const amt = t.amount - (off[t.id] || 0); if(amt <= .005) return;
+  rows.forEach(t=>{ if(t.dir !== 'out' || isMoved(t.cat)) return; const amt = t.amount - (off[t.id] || 0); if(amt <= .005) return;
     const k = shopKey(t); if(!k) return; const s = shops[k] = shops[k] || {k, name: niceName(l2Short(t)), n: 0, sum: 0, colour: l2TxnColour(t)}; s.n++; s.sum += amt; });
   const income = {}, used = pairing().used;
-  rows.forEach(t=>{ if(t.dir !== 'in' || t.cat === 'invested' || t.cat === 'refunds' || isSpendCat(t.cat)) return; const a = t.amount - (used[t.id] || 0); if(a <= .005) return; const n = t.cat === 'income' ? niceName(l2Short(t)) : catById(t.cat).name; income[n] = (income[n] || 0) + a; });
+  rows.forEach(t=>{ if(t.dir !== 'in' || isMoved(t.cat) || t.cat === 'refunds' || isSpendCat(t.cat)) return; const a = t.amount - (used[t.id] || 0); if(a <= .005) return; const n = t.cat === 'income' ? niceName(l2Short(t)) : catById(t.cat).name; income[n] = (income[n] || 0) + a; });
   return {y, rows, dayOut, months, tot, shops: Object.values(shops).sort((a,b)=> b.sum - a.sum), income,
-    big: rows.filter(t=> t.dir === 'out' && t.cat !== 'invested').map(t=>({t, a: t.amount - (off[t.id] || 0)})).sort((a,b)=> b.a - a.a).slice(0, 6)};
+    big: rows.filter(t=> t.dir === 'out' && !isMoved(t.cat)).map(t=>({t, a: t.amount - (off[t.id] || 0)})).sort((a,b)=> b.a - a.a).slice(0, 6)};
 }
 function renderYear(){
   const box = l2$('view-year'), pc = document.body.classList.contains('pc');
@@ -34,7 +34,7 @@ function renderYear(){
   const free = Math.max(0, daysSoFar - Object.values(D.dayOut).filter(v=> v > .5).length);
   box.innerHTML = '<div class="yr-nav"' + (pc && ys.length < 2 ? ' hidden' : ys.length < 2 ? ' data-one' : '') + '>' + ys.map(y=> '<button class="' + (y === yearShown ? 'on' : '') + '" data-yr="' + y + '">' + y + '</button>').join('') + (pc ? '' : '<button class="yr-back" id="yr-back">Back to months</button>') + '</div>' +
     (D.rows.length ?
-    '<section class="yr-stats">' + stat('Came in', money0(T.inn), live.length + ' month' + (live.length === 1 ? '' : 's')) + stat('Spent', money0(T.out), money0(T.out / Math.max(1, daysSoFar)) + ' a day') +
+    '<section class="yr-stats">' + stat('Came in', money0(T.inn), live.length + ' month' + (live.length === 1 ? '' : 's')) + stat('Spent', money0(T.out), money0(normalIn(D.rows) / Math.max(1, daysSoFar)) + ' on a normal day') +
       stat('Kept', money0(kept), T.inn <= 0 ? '' : kept < 0 ? 'more went out than came in' : Math.round(rate * 100) + '% of what came in', kept < 0 ? 'out' : 'in') + stat('No-spend days', free, 'of ' + daysSoFar) + '</section>' +
     '<section class="card pad yr-bars"><div class="yr-h"><b>In and out</b><span><i class="i"></i>In <i class="o"></i>Out</span></div><div class="yr-b">' +
       D.months.map(m=> '<button data-yrm="' + m.mk + '"' + (m.count ? '' : ' disabled') + ' aria-label="' + MON[m.m] + ': in ' + money0(m.inn) + ', out ' + money0(m.out) + '"><span class="yr-tip"><small>' + MON[m.m] + '</small>In ' + money0(m.inn) + '<br>Out ' + money0(m.out) + '<br><b>Kept ' + money0(m.net) + '</b></span><span class="yr-p"><i class="i" style="height:' + (m.inn / hi * 100).toFixed(1) + '%"></i><i class="o" style="height:' + (Math.max(0, m.out) / hi * 100).toFixed(1) + '%"></i></span><small>' + (pc ? MON[m.m] : MON[m.m][0]) + '</small></button>').join('') + '</div></section>' +

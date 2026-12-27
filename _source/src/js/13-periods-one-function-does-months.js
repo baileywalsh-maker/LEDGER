@@ -23,7 +23,9 @@ const REFUND_WINDOW_DAYS = 21;
 
 // Money in that you have filed as real earnings is never a refund, whatever the
 // description says. Your own filing beats any guess this could make.
-const NOT_A_REFUND = {income:1, gift:1, trading:1, transfers:1};
+const NOT_A_REFUND = {income:1, gift:1, trading:1, transfers:1, own:1};
+// Money that only changed place: investments, and between your own accounts.
+function isMoved(cat){ return cat === 'invested' || cat === 'own'; }
 
 const daysApart = (a, b) => Math.round((parseYMD(b) - parseYMD(a)) / 86400000);
 
@@ -70,10 +72,21 @@ function pairing(){
     off[p.id] = (off[p.id] || 0) + amt; used[r.id] = amt; note(p.id, r.id, amt, true);
   }
 
+  // v87: the bank gives a charge and what it hands back on that same charge one
+  // reference (a fuel pump holds 99, then returns the rest). That is certain, so it goes first.
+  const byBank = Object.create(null);
+  if(typeof bankId === 'function') txns.forEach(t=>{ if(t.dir !== 'out' || t.auto) return; const id = bankId(t); if(id) (byBank[id] || (byBank[id] = [])).push(t); });
+  for(const r of txns){
+    if(r.dir !== 'in' || r.backFor || r.backNo || isMoved(r.cat)) continue;
+    const id = typeof bankId === 'function' ? bankId(r) : '', same = id && byBank[id]; if(!same) continue;
+    let left = r.amount;
+    for(const p of same){ const amt = Math.min(left, p.amount - (off[p.id] || 0)); if(amt <= 0.005) continue; off[p.id] = (off[p.id] || 0) + amt; used[r.id] = (used[r.id] || 0) + amt; note(p.id, r.id, amt, false); left -= amt; }
+  }
+
   // 2. Then the automatic match, for refunds from the same shop.
   const outs = txns.filter(t=> t.dir === 'out' && !t.auto)
                    .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  const ins = txns.filter(t=> t.dir === 'in' && !t.backFor && !t.backNo && !NOT_A_REFUND[t.cat || ''] && !fromAPerson(t))
+  const ins = txns.filter(t=> t.dir === 'in' && !used[t.id] && !t.backFor && !t.backNo && !NOT_A_REFUND[t.cat || ''] && !fromAPerson(t))
                   .sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   const outDates = outs.map(t=>t.date);
   const lowerBound = d => { let lo = 0, hi = outDates.length; while(lo < hi){ const m = (lo+hi)>>1; if(outDates[m] < d) lo = m+1; else hi = m; } return lo; };
@@ -114,6 +127,7 @@ function totalsOf(inRange, s, e){
   let inn = 0, out = 0, refundsBack = 0, movedOut = 0, movedIn = 0, backLinked = 0;
   const byCat = {};
   for(const t of inRange){
+    if(t.cat === 'own') continue;   // v87: your own money, only somewhere else
     // v64: moved to or from your investments - not spending, not earnings
     if(t.cat === 'invested' && t.dir !== 'transfer'){
       if(t.dir === 'out') movedOut += t.amount; else if(t.dir === 'in') movedIn += t.amount;

@@ -467,9 +467,7 @@ function dueWithin(days){
 }
 // Compare what you recorded against what actually left the account.
 function recurActual(r){
-  const key = String(r.match || r.name).toLowerCase();
-  if(!key) return null;
-  const hits = txns.filter(t=> t.dir==='out' && String(t.desc||'').toLowerCase().includes(key))
+  const hits = txns.filter(t=> !t.auto && billMatch(r, t))
                    .sort((a,b)=>b.date.localeCompare(a.date));
   return hits.length ? hits[0] : null;
 }

@@ -56,7 +56,7 @@ const PC_SIDE = {
   spend: ['#s-uncat', '#s-cmp', '#s-cal', '#spend-cats-rule', '#cat-breakdown'],
   assets: ['#l2-where-sec', '#hv-rule', '#hv-head', '#hv-split'],
   plan: ['#pl-afford', '#pl-bud', '#pl-pots'],
-  advisor: ['#ac-steps', '#ac-me']
+  advisor: ['#ac-sense', '#ac-steps', '#ac-me']
 };
 const PC_MAIN = {   // what leads the wide column, in order; the rest follows as on the phone
   home: ['.hero', '#l2-week-sec', '#hm-fore'], spend: ['#month-seg', '.l2-spendcard', '#l2-pace-sec']
@@ -188,7 +188,7 @@ function paintBulk(){
   const back = before => ()=>{ const m = new Map(before.map(t=> [t.id, t])); txns = txns.map(t=> m.has(t.id) ? m.get(t.id) : t); before.forEach(t=>{ if(!txns.some(x=> x.id === t.id)) txns.push(t); }); save(K.txns, txns); render(); };
   l2$('tb-cat').onchange = e=>{
     const c = e.target.value; if(!c) return; const inc = catKind(c) === 'income';
-    const ok = L.filter(t=> t.dir !== 'transfer' && t.cat !== 'invested' && (catKind(c) === 'transfer' || (t.dir === 'in') === inc)), ids = new Set(ok.map(t=> t.id)), before = ok.map(t=> ({...t}));
+    const ok = L.filter(t=> t.dir !== 'transfer' && !isMoved(t.cat) && (catKind(c) === 'transfer' || (t.dir === 'in') === inc)), ids = new Set(ok.map(t=> t.id)), before = ok.map(t=> ({...t}));
     if(!ok.length){ showToast('Those are the other way round: pick a category for ' + (inc ? 'money out' : 'money in')); e.target.value = ''; return; }
     snapshot('File ' + ok.length + ' under ' + catById(c).name); txns = txns.map(t=> ids.has(t.id) ? {...t, cat: c} : t); save(K.txns, txns); sfx('pencil'); TX.sel.clear(); render();
     showToast('<b>' + ok.length + '</b> filed under <b>' + esc(catById(c).name) + '</b>' + (ok.length < L.length ? ', ' + (L.length - ok.length) + ' left as they were' : ''), back(before));

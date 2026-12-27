@@ -27,12 +27,12 @@ function acFacts(){
   // The same finished months as the Freedom card, newest first, so the two always agree.
   const ms = freedomStats().months.slice().reverse().map(k=> Object.assign({mk: k}, monthTotals(k)));
   const n = ms.length, avg = f => n ? ms.reduce((s,m)=> s + f(m), 0) / n : 0;
-  const inn = avg(m=> m.inn), out = avg(m=> m.out), tv = travelCat(), off = pairing().off;
-  // Trips and single big payments are real, but they are not what a normal month costs.
-  const big = Math.max(200, out * .2);
-  const lump = m => m.txns.reduce((s,t)=> t.dir === 'out' && t.cat !== 'invested' && !AC_NEED[t.cat] && (t.cat === tv || t.amount - (off[t.id]||0) >= big) ? s + Math.max(0, t.amount - (off[t.id]||0)) : s, 0);
-  const lumps = avg(lump), usual = Math.max(0, out - lumps);
-  const cat = {}; ms.forEach(m=> Object.entries(m.byCat).forEach(([c, v])=>{ cat[c] = (cat[c]||0) + v / n; }));
+  const inn = avg(m=> m.inn), out = avg(m=> m.out), tv = travelCat();
+  // v87: what is normal comes from Sense, the same figure the forecast and Freedom use.
+  const kinds = senseKinds(), lumps = avg(m=> lumpsIn(m.txns)), usual = everyday().month;
+  const cat = {}; ms.forEach(m=>{ Object.entries(m.byCat).forEach(([c, v])=>{ cat[c] = (cat[c]||0) + v / n; });
+    // a hotel or a one-off desk isn't what that category usually costs you
+    m.txns.forEach(t=>{ const x = kinds[t.id], c = t.cat || '__none'; if(x && t.cat !== tv && (x.k === 'trip' || x.k === 'once') && cat[c]) cat[c] = Math.max(0, cat[c] - x.amt / n); }); });
   const need = Object.keys(cat).reduce((s,c)=> s + (AC_NEED[c] ? cat[c] : 0), 0);
   const liquid = accts.filter(a=> a.type !== 'trading').reduce((s,a)=> s + acctBalance(a.id), 0);
   const bills = committedMonthly(), f = forecast();
@@ -96,7 +96,7 @@ function acMoves(A){
   if(soft && !(Number(budgets[soft[0]]) > 0)){ const cap = Math.max(10, Math.floor(soft[1] * .9 / 10) * 10); add('cap-' + soft[0], (soft[1] - cap) * 12, 'Cap ' + nm(soft[0]) + ' at ' + money0(cap), 'You average ' + money0(soft[1]) + ' a month there with no limit. Ledger will show what\'s left per day and warn you at 80%.', ['Set it', ()=>{ snapshot('Cap ' + nm(soft[0])); budgets[soft[0]] = cap; save(K.budgets, budgets); render(); showToast('<b>' + esc(nm(soft[0])) + '</b> capped at <b>' + money0(cap) + '</b> a month', ()=>{ delete budgets[soft[0]]; save(K.budgets, budgets); render(); }); }]); }
   // small and often
   const since = ymd(new Date(Date.now() - 90 * 864e5)), sh = {};
-  txns.forEach(t=>{ if(t.dir === 'out' && t.date >= since && t.amount < 15 && t.cat !== 'invested' && !AC_NEED[t.cat]){ const k = shopKey(t); if(k){ const s = sh[k] = sh[k] || {k, n: 0, v: 0, t}; s.n++; s.v += t.amount; } } });
+  txns.forEach(t=>{ if(t.dir === 'out' && t.date >= since && t.amount < 15 && !isMoved(t.cat) && !AC_NEED[t.cat]){ const k = shopKey(t); if(k){ const s = sh[k] = sh[k] || {k, n: 0, v: 0, t}; s.n++; s.v += t.amount; } } });
   const sm = Object.values(sh).filter(s=> s.n >= 6).sort((a,b)=> b.v - a.v)[0];
   if(sm) add('small-' + sm.k, sm.v * 365 / 90 / 2, 'The small stuff at ' + niceName(l2Short(sm.t)), sm.n + ' payments in 90 days, ' + money0(sm.v) + ' in all. Going half as often saves half.', ['Show me', ()=> openShop(sm.k)]);
   // trips paid from the current account

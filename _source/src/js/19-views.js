@@ -444,6 +444,8 @@ function freedomStats(){
     // early in a month the figure is mostly payday and means little, so it waits until the 20th
     rateNow: cur.inn > 0 && new Date().getDate() >= 20 ? (cur.inn - cur.out) / cur.inn : null,
     avgOut: n ? out / n : 0,
+    // v87: how long money lasts is measured against a normal month, not one with flights in it.
+    living: everyday().month || (n ? out / n : 0),
     avgKept: n ? (inn - out) / n : 0,
     liquid: liquidTotal()
   };
@@ -459,7 +461,7 @@ function renderFreedom(){
   }
   const T = freedomTargets();
   const pctTxt = r => r === null ? '–' : (r < 0 ? '−' : '') + Math.abs(Math.round(r*100)) + '%';
-  const runway = Math.max(0, f.liquid / f.avgOut);
+  const runway = Math.max(0, f.liquid / f.living);
   const runTxt = runway < 10 ? runway.toFixed(1) : String(Math.round(runway));
   const kTone = keepTone(f.rate), rTone = runTone(runway);
   const col = {good:'var(--in)', mid:'#e0b95f', bad:'var(--out)', '':'var(--text2)'};
@@ -475,7 +477,7 @@ function renderFreedom(){
   let gap;
   if(f.rate !== null && f.rate < T.keep) gap = 'Keep <b>'+money0(Math.max(1, needMore))+' more a month</b> to hit '+Math.round(T.keep*100)+'%.';
   else if(runway < T.runway){
-    const mths = f.avgKept > 0 ? Math.ceil((T.runway * f.avgOut - f.liquid) / f.avgKept) : null;
+    const mths = f.avgKept > 0 ? Math.ceil((T.runway * f.living - f.liquid) / f.avgKept) : null;
     gap = 'On target for keeping.'+(mths ? ' Runway reaches '+T.runway+' months in about <b>'+mths+' month'+(mths===1?'':'s')+'</b>.' : '');
   } else gap = '<b>Both on target.</b> That is freedom being built.';
   const viewA =
@@ -505,7 +507,7 @@ function renderFreedom(){
     '</div>'+
     '<div class="fr-key"><span><i style="background:#f0897c"></i>Behind</span><span><i style="background:#e0b95f"></i>Getting there</span><span><i style="background:#7fe0b0"></i>On target</span></div>';
 
-  const bought = f.avgKept / f.avgOut;
+  const bought = f.avgKept / f.living;
   const line = bought > 0
     ? 'Each month you work buys you about <b>'+(bought < 1 ? (d=> d+(d===1?' day':' days'))(Math.max(1, Math.round(bought*30))) : bought.toFixed(1)+' months')+'</b> of freedom.'
     : 'Right now more goes out than comes in, so no freedom is being bought.';
@@ -630,7 +632,7 @@ function openPeriod(startD, endD, label){
   });
 
   // the handful that actually moved the needle
-  const big = p.txns.filter(t=>t.dir==='out' && t.cat!=='invested').sort((a,b)=>b.amount-a.amount).slice(0,6);
+  const big = p.txns.filter(t=>t.dir==='out' && !isMoved(t.cat)).sort((a,b)=>b.amount-a.amount).slice(0,6);
   document.getElementById('per-big').innerHTML = big.length === 0 ? '<div class="note">Nothing spent.</div>'
     : '<div class="card">' + big.map(t=>
         '<div class="lrow"><div><div class="d1">'+esc(t.desc||'Untitled')+'</div>'+

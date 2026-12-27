@@ -8,7 +8,7 @@ const TRAVEL_SHOP = /\b(hotel|hostel|airbnb|booking\.com|airlines?|airways|ryana
 const travelCat = ()=> (cats.find(c=> c.id === 'travel') || cats.find(c=> c.kind === 'spend' && /^travel/i.test(String(c.name || '').trim())) || {}).id;
 function travelFind(){
   const to = travelCat(); if(!to) return [];
-  const pool = txns.filter(t=> t.dir === 'out' && t.cat && t.cat !== to && t.cat !== 'invested');
+  const pool = txns.filter(t=> t.dir === 'out' && t.cat && t.cat !== to && !isMoved(t.cat));
   const sure = pool.filter(t=> TRAVEL_NOTE.test(t.memo || '') || TRAVEL_SHOP.test(l2Short(t))), ids = new Set(sure.map(t=> t.id));
   // "South America trip" also means the payment noted "second half of South America"
   const places = sure.map(t=> (String(t.memo || '').match(/([a-z]{4,} [a-z]{4,}) (?:trip|holiday)\b/i) || [])[1]).filter(Boolean).map(s=> s.toLowerCase());

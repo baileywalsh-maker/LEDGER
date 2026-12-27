@@ -1,0 +1,43 @@
+// v87: what counts as normal, bill matching, own money, money-back matches.
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const APP = path.resolve(process.cwd(), '..', 'app'); const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+(async () => {
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const pg = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' })).newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
+  await pg.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname !== 'localhost') return r.abort(); return u.pathname === '/' ? r.fulfill({ body: html, contentType: 'text/html' }) : r.fulfill({ status: 404, body: '' }); });
+  await pg.goto('http://localhost/'); await pg.evaluate(() => {
+    localStorage.clear(); const T = [], at = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const add = (id, n, dir, amount, desc, cat, o) => T.push(Object.assign({ id, date: at(n), dir, amount, desc, cat, acct: 'a1', imported: true }, o));
+    for (let i = 3; i < 140; i++) add('d' + i, i, 'out', 10, 'Testmart ' + (i % 7) + ' TOWN · CARD', 'groceries', { note: 'Card Holder Full Name: Test Person' });
+    add('trip1', 20, 'out', 1500, 'Sam Tester · TRANSFER', 'travel'); add('trip2', 12, 'out', 560, 'Expedia 12345678 TOWN · CARD', 'travel'); add('hotel', 30, 'out', 120, 'Hotel At Booking.com · CARD', 'transport');
+    add('desk', 25, 'out', 300, 'Testdesk Co · CARD', 'shopping');
+    [10, 24, 38].forEach((n, i) => { add('p' + i, n, 'out', 99, 'Testfuel 4 TOWN · CARD', 'transport', { note: 'TransferWise ID: CARD-90' + i + ' · x' }); add('q' + i, n, 'in', 49, 'Testfuel 4 TOWN · CARD', 'transport', { note: 'TransferWise ID: CARD-90' + i + ' · x' }); });
+    [15, 45].forEach((n, i) => add('b' + i, n, 'out', 41, 'TESTCHART LTD · CARD', 'subs'));
+    add('half', 11, 'in', 285, 'SAM TESTER · DEPOSIT', 'refunds', { note: 'Payment Reference: RIO · x' }); add('me', 9, 'in', 200, 'Test Person · DEPOSIT', 'transfers', { memo: 'From my other bank' }); add('meout', 8, 'out', 15, 'Test Person · TRANSFER', 'subs');
+    add('w1', 5, 'in', 900, 'TEST EMPLOYER · DEPOSIT', 'income');
+    const s = (k, v) => localStorage.setItem('ledger:' + k, JSON.stringify(v));
+    s('accounts', [{ id: 'a1', name: 'Test bank', type: 'current', opening: 6000 }]); s('txns', T); s('settings', { travelAsked: true }); s('recurring', [{ id: 'r1', name: 'Test chart', match: 'Test chart software', amount: 38, cadence: 'monthly', nextDue: at(-15), cat: 'subs', acct: 'a1' }]);
+  });
+  await pg.reload(); await pg.waitForTimeout(2600); const q = (f, a) => pg.evaluate(f, a), k = id => q(i => senseKinds()[i].k, id);
+  ok(await k('trip1') === 'trip' && await k('trip2') === 'trip' && await k('hotel') === 'trip', 'Trips are spotted, even a hotel filed elsewhere');
+  ok(await k('desk') === 'once', 'A big payment that is not a habit is a one-off');
+  ok(await k('p0') === 'day' && await q(() => ['p0', 'p1', 'p2'].every(i => Math.abs(senseKinds()[i].amt - 50) < .01)), 'Fuel stays normal, at what the pump really charged');
+  ok(await k('b0') === 'bill' && await q(() => billChange(recur[0]) === 41), 'A bill is found under the bank\'s spelling, with its new price');
+  const E = await q(() => { const e = everyday(); return { d: e.perDay, m: e.month, to: e.to, days: e.days, f: forecast().daily, u: acFacts().usual, l: freedomStats().living }; });
+  ok(E.d > 12 && E.d < 14 && E.days === 56, 'A normal day is about 13, not 60: ' + E.d.toFixed(2)); ok(E.f === E.d && E.u === E.m && E.l === E.m, 'Forecast, Accountant and Freedom all use the same figure');
+  ok(await q(e => e < todayYMD(), E.to), 'Days since the last import are not counted as free');
+  ok(await q(() => { const F = senseFind(), g = i => F.find(r => r.t.id === i); return g('half').g === 'back' && g('half').p.id === 'trip2' && g('half').on && g('me').g === 'own' && g('me').on && !g('meout'); }), 'Half of a booking and money from yourself are offered; a transfer you explained is left alone');
+  const inn = await q(() => totalsOf(txns, '', '').inn); await q(() => switchView('advisor')); await pg.waitForTimeout(300);
+  await pg.click('[data-snk="trip"]'); await pg.waitForTimeout(200); ok(await pg.locator('.sn-l > div').count() === 3, 'Tap Trips to see what was left out');
+  await pg.locator('#ac-sense').screenshot({ path: path.join('..', 'shots', 'sense-card.png') });
+  await pg.click('#sn-open'); await pg.waitForTimeout(500); await pg.screenshot({ path: path.join('..', 'shots', 'sense-sheet.png') });
+  await pg.click('[data-sn] >> nth=0'); await pg.click('[data-sn] >> nth=0'); const bal = await q(() => acctBalance('a1')); await pg.click('#sn-go'); await pg.waitForTimeout(500);
+  ok(await q(() => txns.find(t => t.id === 'half').backFor === 'trip2' && txns.find(t => t.id === 'me').cat === 'own' && txns.find(t => t.id === 'me').memo === 'From my other bank'), 'Ticked matches are saved, notes kept');
+  ok(await q(([i, bl]) => Math.abs(totalsOf(txns, '', '').inn - (i - 200)) < .01 && acctBalance('a1') === bl, [inn, bal]), 'Your own money stops counting as income; the balance does not move');
+  await pg.click('#toast-undo'); await pg.waitForTimeout(300); ok(await q(i => !txns.find(t => t.id === 'half').backFor && totalsOf(txns, '', '').inn === i, inn), 'Undo puts it back');
+  await q(() => senseSet('desk', 'day')); ok(await q(d => everyday().perDay > d + 5 && syncPackLocal().txns.find(t => t.id === 'desk').sense === 'day', E.d), 'You can overrule one, and it goes to the other device');
+  ok(await q(() => { const r = acAsk('what is my normal day of spending'); return r.id === 'normal' && /normal day/.test(r.t); }), 'The Accountant explains it when asked');
+  ok(await q(() => { snRows = senseFind(); snRows.forEach(r => r.on = false); openSheet('sense-backdrop'); senseApply(); return !senseFind().length && PREF_KEYS.includes('senseSkip'); }), 'Said no: not asked again');
+  ok(!errs.length, 'No errors ' + errs.join('|')); console.log(pass + ' passed, ' + fail + ' failed'); await b.close();
+})();

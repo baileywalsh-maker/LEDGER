@@ -436,6 +436,20 @@ Current version is **v56**. Everything above still holds; this is what changed.
   cards flush to the edge, box-inside-box rows, squashed investment cards, unsorted row icons.
 - Tests: new `v79test.js` (23).
 
+## v87 (27 Dec 2026): Sense (what is normal, and matching)
+
+- New `js/37q-sense.js`: every payment out gets one kind: everyday, bill, trip, one-off or moved. One figure for "normal" now feeds the forecast,
+  the Accountant, the safety net, Freedom's runway, the week strip, and the "a day" figures on Spending and Year. Before, trips were in the forecast's daily
+  figure and in the runway, and each page worked it out its own way. Totals still count every pound.
+- `everyday()`: last 8 weeks up to the last imported payment. A normal month = everyday x 30.4 + bills. One-off = 6x his usual payment (between 75 and 200)
+  and fewer than two similar ones at that place within 120 days. `txn.sense` ('day' | 'once') is his own choice and always wins.
+- Bills match by squashed name with an amount range (`billMatch`), so a bill noted as "Trading view" finds "TradingView". They were counted twice before: as a bill and as daily spending.
+- Refunds sharing the bank's reference with the charge pair first (fuel pump holds). "About half" (within 2%) counts as a clue for money back.
+- New category **My own accounts** (id `own`, transfer): never income or spending. Nothing is moved there without his tick.
+- "Matches to check" on Home and the Accountant: money back, own money, trips. Unticked ones go in `settings.senseSkip` (synced).
+- The forecast uses the average of the last six pays when there are six, not the median of all of them.
+- Tests: new `sensetest.js`.
+
 ## v86 (27 Dec 2026): Gifts
 
 - New money-in category **Gifts** (id `gift`), right after Income. Added once to existing devices; a money-in category already called Gift(s) is kept instead.

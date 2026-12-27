@@ -47,7 +47,7 @@ function ciRangeLabel(a, b){
 }
 
 // ---------- money back: who, what, suggestions ----------
-const MB_SKIP_CATS = {income:1, gift:1, trading:1, invested:1, taxrebate:1};
+const MB_SKIP_CATS = {income:1, gift:1, trading:1, invested:1, own:1, taxrebate:1};
 // "TEST PERSON · DEPOSIT" -> "Test Person"
 function mbWho(t){
   let s = String(t.desc||'').split(' · ')[0].trim() || 'Money in';
@@ -88,7 +88,7 @@ function mbSuggestions(inT, query){
   const out = [];
   for(const p of txns){
     if(p.dir !== 'out' || p.auto) continue;
-    if(p.cat === 'invested' || p.cat === 'trading') continue;
+    if(isMoved(p.cat) || p.cat === 'trading') continue;
     if(!q && (p.date < from || p.date > to)) continue;
     const hay = (String(p.desc||'') + ' ' + String(p.memo||'') + ' ' + (p.cat ? catById(p.cat).name : '')).toLowerCase();
     if(q && hay.indexOf(q) < 0) continue;
@@ -101,6 +101,8 @@ function mbSuggestions(inT, query){
     else if(near(0.5)){ score += 55; why.push('Exactly half'); }
     else if(near(1/3)){ score += 40; why.push('A third'); }
     else if(near(0.25)){ score += 35; why.push('A quarter'); }
+    // v87: people round. 285 back on a 563.89 booking is still their half.
+    else if(p.amount >= 20 && Math.abs(inT.amount - p.amount / 2) <= p.amount * .02){ score += 42; why.push('About half'); }
     else if(inT.amount <= room + 0.005){ score += 10; }
     if(shop && shop.length >= 3 && merchantAgrees(shop, p)){ score += 45; why.unshift('Same shop'); }
     const hit = words.find(w=> hay.indexOf(w) >= 0);
