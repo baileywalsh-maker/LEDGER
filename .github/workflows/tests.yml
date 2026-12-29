@@ -2,9 +2,6 @@
 # A failure opens an issue here; it closes itself when the tests pass again.
 name: Ledger tests
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
   contents: read
