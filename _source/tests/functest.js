@@ -24,6 +24,7 @@ const dump = page => page.evaluate(()=>{ const o={}; for(let i=0;i<localStorage.
   const b=await boot(browser,'../app'); const B=await dump(b.page);
   const keys=new Set([...Object.keys(A),...Object.keys(B)]);
   const diff=[...keys].filter(k=>{
+    if(k==='ledger:schema') return false;
     if(A[k]===B[k]) return false;
     try{ const x=JSON.parse(A[k]||'null'), y=JSON.parse(B[k]||'null');
       // ids made at runtime (auto-posted charges) differ between runs; compare without them

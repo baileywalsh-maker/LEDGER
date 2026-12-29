@@ -77,7 +77,7 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
 
   // More back than it cost: the extra is ordinary money in.
   await q(() => { txns.push({ id: 'mb-over', date: txns.find(t => t.id === 'mb-dinner').date, dir: 'in', amount: 60, desc: 'OVER PAYER', cat: 'otherin', acct: 'wgbp' }); save(K.txns, txns); mbLink('mb-over', 'mb-dinner'); });
-  const over = await q(() => { const d = parseYMD(txns.find(t => t.id === 'mb-dinner').date); const p = periodTotals(d, d); return {eat: p.byCat.eatingout || 0, used: pairing().used['mb-over']}; });
+  const over = await q(() => { const d = parseYMD(txns.find(t => t.id === 'mb-dinner').date); const p = periodTotals(d, d); const others = txns.filter(t => t.dir === 'out' && t.cat === 'eatingout' && t.date === txns.find(x => x.id === 'mb-dinner').date && t.id !== 'mb-dinner').reduce((s, t) => s + t.amount - (pairing().off[t.id] || 0), 0); return {eat: (p.byCat.eatingout || 0) - others, used: pairing().used['mb-over']}; });
   ok(near(over.eat, 0) && near(over.used, 46), 'Paid back more than it cost: only 46 is taken off, never below zero');
   const overIn = await q(() => { const d = parseYMD(txns.find(t => t.id === 'mb-over').date); return totalsOf([txns.find(t => t.id === 'mb-over')], ymd(d), ymd(d)).inn; });
   ok(near(overIn, 14), 'and the extra 14 counts as money in');

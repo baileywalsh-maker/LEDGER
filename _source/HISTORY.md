@@ -4,6 +4,12 @@ Current state and rules live in `LEDGER_handover.md`.
 
 Attach `ledger_v55.zip` (the app) and `ledger_tests.zip` (the test suite).
 
+## v78 — import fix
+- Wise uses one id for a card payment's pump hold, its partial refund and the final charge.
+- v73–v77 treated a second row with the same id as a copy and skipped it, so some holds were lost on import.
+- Now a copy means same id + direction + amount (`bankKey` in 23-csv-import). Health check and Money back use the same rule.
+- Re-importing a Wise file over the same days adds only the missing rows.
+
 ## What Ledger is
 My own money tracker. It mirrors where my money is and where it goes. It never
 holds money or makes payments. Single-file PWA (index.html + sw.js + manifest +

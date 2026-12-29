@@ -33,32 +33,13 @@ Read this first in any chat about Ledger. The full handover is imported below.
 - **First, every time:** `node _source/build.js --check`. If it says index.html does NOT match
   src/, someone (Muse) edited `index.html` directly: run `python3 _source/split.py index.html
   _source/src`, rename `_source/src/order.txt` to `parts.txt`, and keep those changes.
-- Parts added since the split: `js/12b-real-sounds.js` (v70), `js/32b-cloud-backup.js`,
-  `js/37b-payday-calendar-pots.js` (v69), `js/37c-pull-refresh.js` (v72: holds `APP_VERSION`,
-  which must match `sw.js` or build.js refuses), `js/37d-money-back.js` (v73: money back links,
-  the Sunday-to-Sunday check-in window `ciWindow()`), `js/37e-invest-links.js` (v74/v75: Investing
-  payments shown in Assets; pick the coin and it becomes a real buy at that day's price),
-  `js/37f-ledger2.js` (v76: the Ledger 2 look, laid over the old app; styles at the end of
-  `css/04-sheets.css`), `js/37h-polish.js` (v79: $/£ converter, hide-figures eye, Spent card extras),
-  `js/37i-sunday-alert.js` (v81: Sunday alert via the shared reminder helper),
-  v82: `js/37j-link.js` (linked devices), `js/37k-quick-split.js` (one-line add, splits), `js/37l-plan.js` (Plan, forecast, `lineChart`),
-  `js/37m-year-shop.js` (Year, one shop), `js/37o-travel.js` (v83: Travel finder), `js/37p-accountant.js` (v85: the Accountant), `js/37q-sense.js` (v87: what's normal, matching), `js/37r-live.js` (v88: Apple Pay taps), `js/37s-trips.js` (v88: trips), `js/37n-computer.js` (computer layout, table, Ctrl+K), styles in `css/06-ledger3.css`, `js/37g-safety.js` (v77: spare copies, error log, Health check, sync
-  extras). The self-check that repairs damaged saves sits at the top of `js/10-start.js`.
+- Which part does what: `_source/MAP.md` (read only when needed; add new parts there).
 
 ## Running the tests
-- Layout the browser tests expect (outside the repo): `app/` = this build, `app-previous/` =
-  the live build before your change, `shots/`, and a copy of `_source/tests/` as `tests/`.
-  Run each from `tests/`: `NODE_PATH=$(npm root -g) CHROME=/usr/bin/google-chrome node functest.js`
-  (and soundtest, citest, montest, memotest, settingstest, frtest, movetest). functest checks
-  saved data is identical before/after the update.
-- `synctest.js` runs from inside the repo (it loads the repo's `index.html`).
-- `privacytest.js` runs from anywhere.
-- Also `compacttest.js` (v68) and `featuretest.js` (v69) in the same layout. `cloudtest.js` runs
-  from inside the repo like synctest.
-- `pulltest.js` (v72), `moneybacktest.js` (v73), `investlinktest.js` (v74) and `ledger2test.js` (v76) and `safetytest.js` (v77) and `v79test.js` (v79), `pushtest.js` (v81), `v82test.js`, `traveltest.js` (v83), `accountanttest.js` (v85), `gifttest.js` (v86), `sensetest.js` (v87), `livetest.js` and `tripstest.js` (v88) and `linktest.js` (v82: two devices, about 2 minutes) in the browser layout.
+- One command, from the repo root: `bash _source/tests/ci.sh` (every test, retries a flaky one once).
+  GitHub runs the same on every push (`.github/workflows/tests.yml`) and opens an issue if it fails:
+  read any open "Ledger tests failed" issue before a change.
 - **Any change to sync, saving or a synced list must pass `linktest.js`.** Check visible changes at 390, 1000 and 1440 wide.
-- v77 baseline: 337 browser checks (incl. 29 safety) + 39 sync + 20 cloud backup + 8 privacy, all passing.
-  cloudtest's same-day reload check can flake (file:// storage across reloads): rerun before worrying.
 
 ## Keep Muse in step (APPS project rule: every change is expressed in the sync repo)
 - In the app it is just called **Sync** (Bailey, Dec 2026): general syncing and cloud backup.
@@ -76,12 +57,9 @@ Read this first in any chat about Ledger. The full handover is imported below.
   format changed. Every release, set MUSE.md's "Matches Ledger" line to the new version.
 - Only ever touch `MUSE.md` there: `ledger-sync.json` belongs to the phone and Muse.
 
-## Gaps to know about (Nov 2026)
-- **Live version is v88** (pull down to refresh). The handover covers everything up to v88 (v65 was the move to GitHub Pages; v66 added Sync with Muse, see `_source/SYNC.md`).
-- The handover's old "non-negotiable rules" mention zips and Netlify. The setup above replaces them.
-- History was rewritten on 23 Nov 2026 (Bailey's OK) to remove his name, employer and town from
-  old commits. Commit ids before that date changed.
-- "Sound board 2" mentioned below was deleted in the Nov 2026 clean-up.
+## Notes
+- The handover's old rules mention zips and Netlify. The setup above replaces them.
+- History was rewritten on 23 Nov 2026 to remove personal details; older commit ids changed.
 
 ## Mockups and demos: one page per app
 - All design ideas, mockups and demos for Ledger go on ONE artifact titled "Ledger designs".

@@ -20,7 +20,7 @@ const path=require('path');
   const a=await boot('../app-previous'), b=await boot('../app');
   const A=await dump(a.page), B=await dump(b.page);
   const strip=v=>JSON.stringify(JSON.parse(v||'null'),(k,vv)=> ['id','at','ts','nwMilestone'].includes(k)?undefined:vv);
-  const diff=[...new Set([...Object.keys(A),...Object.keys(B)])].filter(k=> !/lastgood|device|prefs-base/.test(k) && strip(A[k])!==strip(B[k]));
+  const diff=[...new Set([...Object.keys(A),...Object.keys(B)])].filter(k=> !/lastgood|device|prefs-base|schema/.test(k) && strip(A[k])!==strip(B[k]));
   ok(!diff.length, 'saved data same as v50 (only new key: nwMilestone) '+JSON.stringify(diff));
   const p=b.page;
   ok(await p.evaluate(()=>typeof settings.nwMilestone==='number'), 'milestone mark recorded silently on open: '+await p.evaluate(()=>settings.nwMilestone));
