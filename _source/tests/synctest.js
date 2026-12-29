@@ -102,7 +102,7 @@ async function openSync(browser, { syncOn = true, remote = null } = {}) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const now = Date.now();
   const museTxn = { id: 'm1', text: undefined, date: back(0), dir: 'out', amount: 9.99, desc: 'Pret — from Muse', cat: 'eatingout', acct: 'wgbp', upd: now - 1000 };
   delete museTxn.text;
