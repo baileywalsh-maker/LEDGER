@@ -200,3 +200,6 @@ never deletes the phone's pots; the next push adds them back. Tests: synctest.js
 - Optional new fields: `prefs.at` ({setting: ms}, newest wins per setting) and `devices` ({id: {name, at}}, only for "Linked with your iPhone").
 - Split payments: parts are ordinary transactions; `splitTotal` on the first part (its id is the original payment), `splitOf` (that id) on the rest.
 - Bills posted by Ledger use the id `auto-<bill id>-<YYYY-MM-DD>`.
+
+## v89: ledger-widget.json
+A read-only summary for the iPhone widgets, rewritten by the app after a sync. Muse should not edit it.

@@ -52,5 +52,6 @@ js/37q-sense.js
 js/37r-live.js
 js/37s-trips.js
 js/37n-computer.js
+js/37t-widgets.js
 js/38-wiring.js
 html/99-end.html

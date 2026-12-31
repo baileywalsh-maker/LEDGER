@@ -1,4 +1,4 @@
-const CACHE = 'ledger-v88';
+const CACHE = 'ledger-v89';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon.svg', './favicon-32.png', './favicon-64.png', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e=>{

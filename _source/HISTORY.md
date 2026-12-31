@@ -4,6 +4,10 @@ Current state and rules live in `LEDGER_handover.md`.
 
 Attach `ledger_v55.zip` (the app) and `ledger_tests.zip` (the test suite).
 
+## v89 (31 Dec 2026): iPhone widgets
+- `#checkin` `#add` `#plan` also work while the app is already open.
+- After a sync the app writes `ledger-widget.json` in LEDGER-sync (read-only summary for the widgets).
+
 ## v78 — import fix
 - Wise uses one id for a card payment's pump hold, its partial refund and the final charge.
 - v73–v77 treated a second row with the same id as a copy and skipped it, so some holds were lost on import.
