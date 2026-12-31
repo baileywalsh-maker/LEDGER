@@ -203,3 +203,5 @@ never deletes the phone's pots; the next push adds them back. Tests: synctest.js
 
 ## v89: ledger-widget.json
 A read-only summary for the iPhone widgets, rewritten by the app after a sync. Muse should not edit it.
+
+- **New address (31 Dec 2026):** Ledger is also served at https://ledger.bailey-walsh.workers.dev (Cloudflare Worker `ledger`, passes through GitHub Pages, no data kept). Same app, same sync file.
